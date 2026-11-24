@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servis Aç</title>
+</head>
+
+<body>
+
+    <h1>Servis Aç</h1>
+
+    {% if mesaj %}
+    <p>{{ mesaj }}</p>
+    {% endif %}
+
+    <form method="post" action="/servis-ekle">
+
+        <label>Araç:</label>
+        <select name="arac_id" required>
+            <option value="">Araç seçin</option>
+
+            {% for arac in araclar %}
+            <option value="{{ arac.arac_id }}">
+                {{ arac.musteri_adi }} - {{ arac.plaka }} - {{ arac.marka }} {{ arac.model }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <br><br>
+
+        <label>Servise Giriş Tarihi:</label>
+        <input type="date" name="servise_giris_tarihi" required>
+
+        <br><br>
+
+        <label>Arıza Açıklaması:</label>
+        <input type="text" name="ariza_aciklamasi" required>
+
+        <br><br>
+
+        <label>Kilometre:</label>
+        <input type="number" name="kilometre" required>
+
+        <br><br>
+
+        <label>Durum:</label>
+        <select name="durum" required>
+            <option value="Beklemede">Beklemede</option>
+            <option value="Devam Ediyor">Devam Ediyor</option>
+            <option value="Tamamlandi">Tamamlandi</option>
+        </select>
+
+        <br><br>
+
+        <label>Tahmini Tutar:</label>
+        <input type="number" name="tahmini_tutar" step="0.01" required>
+
+        <br><br>
+
+        <label>Servis Notları:</label>
+        <input type="text" name="servis_notlari">
+
+        <br><br>
+
+        <button type="submit">Servis Oluştur</button>
+
+    </form>
+
+    <br>
+
+    <a href="/">Ana Sayfa</a>
+
+</body>
+</html>

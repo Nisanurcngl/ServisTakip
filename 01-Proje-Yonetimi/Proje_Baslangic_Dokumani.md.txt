@@ -1,0 +1,29 @@
+# ServisTakip - Proje Başlangıç Dokümanı
+
+## 1. Proje Adı
+ServisTakip
+
+## 2. Proje Türü
+Ağır Vasıta Servis Yönetim ve Takip Sistemi
+
+## 3. Proje Amacı
+TIR ve kamyon servis işletmesindeki müşteri, araç,
+servis ve ödeme bilgilerinin dijital ortamda
+merkezi olarak takip edilmesini sağlayan bir sistem geliştirmek.
+
+## 4. Problem Tanımı
+İşletme sahibi müşterileri, araçları, servis işlemlerini
+ve finansal durumunu telefondan kolay ve hızlı bir şekilde
+takip etmek istemektedir.
+
+## 5. Hedef Kullanıcılar
+- İşletme sahibi / yönetici
+- Servis çalışanları
+- Muhasebe / finans sorumlusu
+
+## 6. İlk Hedef
+Müşteri, araç, servis ve ödeme bilgilerinin yönetilebildiği
+küçük ölçekli bir MVP geliştirmek.
+
+## 7. Proje Durumu
+Başlangıç aşaması

@@ -1,0 +1,27 @@
+
+# Python sanal ortam
+.venv/
+venv/
+env/
+
+# Python gecici dosyalari
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Gizli ayarlar
+.env
+.env.*
+!.env.example
+
+# Editor ve sistem dosyalari
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Yerel veritabani ve yedekler
+*.db
+*.sqlite3
+*.bak
+*.mdf
+*.ldf

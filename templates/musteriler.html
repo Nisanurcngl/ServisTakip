@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Müşteriler</title>
+</head>
+
+<body>
+
+    <h1>Müşteri Listesi</h1>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Müşteri Adı</th>
+                <th>Telefon</th>
+                <th>E-posta</th>
+                <th>Adres</th>
+                <th>Vergi No</th>
+                <th>Müşteri Tipi</th>
+                <th>Kayıt Tarihi</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for musteri in musteriler %}
+            <tr>
+                <td>
+    <a href="/musteri/{{ musteri.musteri_id }}">
+        {{ musteri.musteri_adi }}
+    </a>
+</td>
+                <td>{{ musteri.musteri_adi }}</td>
+                <td>{{ musteri.telefon }}</td>
+                <td>{{ musteri.eposta }}</td>
+                <td>{{ musteri.adres }}</td>
+                <td>{{ musteri.vergi_no }}</td>
+                <td>{{ musteri.musteri_tipi }}</td>
+                <td>{{ musteri.kayit_tarihi }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+    <br>
+
+    <a href="/">Yeni Müşteri Ekle</a>
+
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Araç Detayı</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            color: #222;
+        }
+
+        .header {
+            background-color: #1f2937;
+            color: white;
+            padding: 25px 40px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .vehicle-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .info-item {
+            padding: 12px;
+            background-color: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .value {
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background-color: #f9fafb;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 10px 16px;
+            background-color: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .customer-link {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .empty {
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>Servis Takip Sistemi</h1>
+        <p>Araç Detayı</p>
+    </div>
+
+    <div class="container">
+
+        <!-- ARAÇ BİLGİLERİ -->
+
+        <div class="card">
+
+            <h2>{{ arac.plaka }}</h2>
+
+            <div class="vehicle-info">
+
+                <div class="info-item">
+                    <div class="label">Araç Tipi</div>
+                    <div class="value">{{ arac.arac_tipi }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="label">Marka</div>
+                    <div class="value">{{ arac.marka }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="label">Model</div>
+                    <div class="value">{{ arac.model }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="label">Model Yılı</div>
+                    <div class="value">{{ arac.model_yili }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="label">Şasi No</div>
+                    <div class="value">{{ arac.sasi_no }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="label">Kilometre</div>
+                    <div class="value">{{ arac.kilometre }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="label">Kayıt Tarihi</div>
+                    <div class="value">{{ arac.kayit_tarihi }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="label">Müşteri</div>
+
+                    <div class="value">
+                        <a
+                            class="customer-link"
+                            href="/musteri/{{ arac.musteri_id }}"
+                        >
+                            {{ arac.musteri_adi }}
+                        </a>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SERVİSLER -->
+
+        <div class="card">
+
+            <h2>Araca Ait Servisler</h2>
+
+            {% if servisler %}
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Servis ID</th>
+                        <th>Giriş Tarihi</th>
+                        <th>Arıza Açıklaması</th>
+                        <th>Kilometre</th>
+                        <th>Durum</th>
+                        <th>Tahmini Tutar</th>
+                        <th>Gerçekleşen Tutar</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for servis in servisler %}
+
+                    <tr>
+
+                        <td>
+    <a href="/servis/{{ servis.servis_id }}">
+        Servis #{{ servis.servis_id }}
+    </a>
+</td>>
+
+                        <td>
+                            {{ servis.servise_giris_tarihi }}
+                        </td>
+
+                        <td>
+                            {{ servis.ariza_aciklamasi }}
+                        </td>
+
+                        <td>
+                            {{ servis.kilometre }}
+                        </td>
+
+                        <td>
+                            {{ servis.durum }}
+                        </td>
+
+                        <td>
+                            {{ servis.tahmini_tutar }}
+                        </td>
+
+                        <td>
+                            {{ servis.gerceklesen_tutar }}
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+            <p class="empty">
+                Bu araca ait kayıtlı servis bulunmuyor.
+            </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <a class="button" href="/musteri/{{ arac.musteri_id }}">
+            ← Müşteri Detayına Dön
+        </a>
+
+    </div>
+
+</body>
+
+</html>

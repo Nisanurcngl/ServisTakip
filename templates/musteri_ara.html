@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Müşteri Ara</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #1f2937;
+        }
+
+        .search-box {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        input {
+            width: 70%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin-left: 8px;
+            border: none;
+            border-radius: 8px;
+            background-color: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f3f4f6;
+        }
+
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .empty {
+            color: #6b7280;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <a class="back-link" href="/">
+        ← Ana sayfaya dön
+    </a>
+
+    <h1>Müşteri Ara</h1>
+
+    <div class="search-box">
+
+        <form method="get" action="/musteri-ara">
+
+            <input
+                type="text"
+                name="q"
+                value="{{ q }}"
+                placeholder="Müşteri adı veya telefon..."
+            >
+
+            <button type="submit">
+                Ara
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <div class="card">
+
+        {% if q %}
+            <h2>"{{ q }}" için sonuçlar</h2>
+        {% else %}
+            <h2>Tüm Müşteriler</h2>
+        {% endif %}
+
+        {% if musteriler %}
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Müşteri Adı</th>
+                    <th>Telefon</th>
+                    <th>E-posta</th>
+                    <th>Müşteri Tipi</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+            {% for musteri in musteriler %}
+
+                <tr>
+                    <td>{{ musteri.musteri_id }}</td>
+
+                    <td>
+                        <a href="/musteri/{{ musteri.musteri_id }}">
+                            {{ musteri.musteri_adi }}
+                        </a>
+                    </td>
+
+                    <td>{{ musteri.telefon }}</td>
+
+                    <td>{{ musteri.eposta }}</td>
+
+                    <td>{{ musteri.musteri_tipi }}</td>
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        {% else %}
+
+            <p class="empty">
+                Aramanızla eşleşen müşteri bulunamadı.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

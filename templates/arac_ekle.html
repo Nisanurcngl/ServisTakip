@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Araç Ekle</title>
+</head>
+
+<body>
+
+    <h1>Araç Ekle</h1>
+
+    {% if mesaj %}
+    <p>{{ mesaj }}</p>
+    {% endif %}
+
+    <form method="post" action="/arac-ekle">
+
+        <label>Müşteri:</label>
+        <select name="musteri_id" required>
+            <option value="">Müşteri seçin</option>
+
+            {% for musteri in musteriler %}
+            <option value="{{ musteri.musteri_id }}">
+                {{ musteri.musteri_adi }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <br><br>
+
+        <label>Plaka:</label>
+        <input type="text" name="plaka" required>
+
+        <br><br>
+
+        <label>Araç Tipi:</label>
+        <input type="text" name="arac_tipi" required>
+
+        <br><br>
+
+        <label>Marka:</label>
+        <input type="text" name="marka" required>
+
+        <br><br>
+
+        <label>Model:</label>
+        <input type="text" name="model" required>
+
+        <br><br>
+
+        <label>Model Yılı:</label>
+        <input type="number" name="model_yili" required>
+
+        <br><br>
+
+        <label>Şasi No:</label>
+        <input type="text" name="sasi_no" required>
+
+        <br><br>
+
+        <label>Kilometre:</label>
+        <input type="number" name="kilometre" required>
+
+        <br><br>
+
+        <button type="submit">Araç Ekle</button>
+
+    </form>
+
+    <br>
+
+    <a href="/">Ana Sayfa</a>
+
+</body>
+</html>

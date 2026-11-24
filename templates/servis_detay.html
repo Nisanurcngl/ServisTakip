@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Servis Detayı</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #1f2937;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #374151;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .info-item {
+            padding: 10px;
+            background-color: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #6b7280;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f3f4f6;
+        }
+
+        .empty {
+            color: #6b7280;
+            padding: 15px 0;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: #2563eb;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <a class="back-link" href="/arac/{{ servis.arac_id }}">
+        ← Araç detayına dön
+    </a>
+
+    <h1>Servis #{{ servis.servis_id }} Detayı</h1>
+
+    <div class="card">
+        <h2>Servis Bilgileri</h2>
+
+        <div class="info-grid">
+
+            <div class="info-item">
+                <span class="label">Müşteri:</span>
+                {{ servis.musteri_adi }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Araç:</span>
+                {{ servis.plaka }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Marka / Model:</span>
+                {{ servis.marka }} {{ servis.model }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Servise Giriş:</span>
+                {{ servis.servise_giris_tarihi }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Kilometre:</span>
+                {{ servis.kilometre }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Durum:</span>
+                {{ servis.durum }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Tahmini Tutar:</span>
+                {{ servis.tahmini_tutar }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Gerçekleşen Tutar:</span>
+                {{ servis.gerceklesen_tutar or "-" }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Teslim Tarihi:</span>
+                {{ servis.teslim_tarihi or "-" }}
+            </div>
+
+            <div class="info-item">
+                <span class="label">Servis Notları:</span>
+                {{ servis.servis_notlari or "-" }}
+            </div>
+
+        </div>
+    </div>
+
+
+    <div class="card">
+
+        <h2>Servise Ait İşlemler</h2>
+        <a href="/islem-ekle?servis_id={{ servis.servis_id }}">
+    + Yeni İşlem Ekle
+</a>
+
+        {% if islemler %}
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>İşlem ID</th>
+                    <th>İşlem Açıklaması</th>
+                    <th>Durum</th>
+                    <th>Başlangıç</th>
+                    <th>Bitiş</th>
+                    <th>İşçilik Ücreti</th>
+                    <th>Notlar</th>
+                    <th>İşlem</th>
+
+                </tr>
+            </thead>
+
+            <tbody>
+
+            {% for islem in islemler %}
+
+                <tr>
+                    <td>{{ islem.islem_id }}</td>
+                    <td>{{ islem.islem_aciklamasi }}</td>
+                    <td>{{ islem.durum }}</td>
+                    <td>{{ islem.baslangic_tarihi }}</td>
+                    <td>{{ islem.bitis_tarihi or "-" }}</td>
+                    <td>{{ islem.iscilik_ucreti }}</td>
+                    <td>{{ islem.islem_notlari or "-" }}</td>
+                    <td>
+    <a href="/islem/{{ islem.islem_id }}/duzenle">Düzenle</a>
+    <form method="post"
+      action="/islem/{{ islem.islem_id }}/sil"
+      style="display:inline;">
+
+    <button type="submit"
+            onclick="return confirm('Bu işlemi silmek istediğinize emin misiniz?');">
+        Sil
+    </button>
+
+</form>
+</td>
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        {% else %}
+
+            <p class="empty">
+                Bu servise ait kayıtlı işlem bulunmuyor.
+            </p>
+
+        {% endif %}
+<h2>Ödeme / Tahsilat</h2>
+
+<a href="/odeme-ekle?servis_id={{ servis.servis_id }}">
+    + Yeni Ödeme Ekle
+</a>
+
+{% if odemeler %}
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Ödeme No</th>
+            <th>Tarih</th>
+            <th>Tutar</th>
+            <th>Yöntem</th>
+            <th>Açıklama</th>
+            <th>İşlemler</th>
+        </tr>
+
+        {% for odeme in odemeler %}
+        <tr>
+            <td>{{ odeme.odeme_id }}</td>
+            <td>{{ odeme.odeme_tarihi }}</td>
+            <td>{{ odeme.tutar }} TL</td>
+            <td>{{ odeme.odeme_yontemi }}</td>
+            <td>{{ odeme.aciklama or "-" }}</td>
+            
+<td>
+    <a href="/odeme/{{ odeme.odeme_id }}/duzenle">
+        Düzenle
+    </a>
+
+    <form
+        action="/odeme/{{ odeme.odeme_id }}/sil"
+        method="post"
+        onsubmit="return confirm('Bu ödeme kaydını silmek istediğine emin misin?');"
+        style="display: inline;"
+    >
+        <button type="submit">Sil</button>
+    </form>
+</td>
+
+        </tr>
+
+        {% endfor %}
+    </table>
+{% else %}
+    <p>Bu servis için henüz ödeme kaydı bulunmuyor.</p>
+{% endif %}
+        <h3>Servis Hesap Özeti</h3>
+
+        {% if servis.gerceklesen_tutar is not none %}
+            <p>
+                Gerçekleşen Servis Tutarı:
+                {{ servis.gerceklesen_tutar }} TL
+            </p>
+
+            <p>
+                Toplam Ödeme:
+                {{ toplam_odeme }} TL
+            </p>
+
+            <p>
+                Kalan Borç:
+                {{ [servis.gerceklesen_tutar - toplam_odeme, 0] | max }} TL
+            </p>
+        {% else %}
+            <p>Tutar henüz belirlenmedi.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+</body>
+</html>

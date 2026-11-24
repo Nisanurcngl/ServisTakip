@@ -1,0 +1,42 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Yeni Ödeme Ekle</title>
+</head>
+<body>
+    <h1>Yeni Ödeme / Tahsilat Kaydı</h1>
+
+    <form action="/odeme-ekle" method="post">
+        <input type="hidden" name="servis_id" value="{{ servis_id }}">
+
+        <label>Ödeme Tarihi:</label>
+        <input type="date" name="odeme_tarihi" required>
+        <br><br>
+
+        <label>Tutar (TL):</label>
+        <input type="number" name="tutar" min="0.01" step="0.01" required>
+        <br><br>
+
+        <label>Ödeme Yöntemi:</label>
+        <select name="odeme_yontemi" required>
+            <option value="">Seçiniz</option>
+            <option value="Nakit">Nakit</option>
+            <option value="Havale/EFT">Havale/EFT</option>
+            <option value="Kredi Kartı">Kredi Kartı</option>
+        </select>
+        <br><br>
+
+        <label>Açıklama:</label>
+        <textarea name="aciklama"></textarea>
+        <br><br>
+
+        <button type="submit">Ödemeyi Kaydet</button>
+    </form>
+
+    <p>
+        <a href="/servis/{{ servis_id }}">Servis Detayına Dön</a>
+    </p>
+</body>
+</html>

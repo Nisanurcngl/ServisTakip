@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Araç Ara</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            color: #222;
+        }
+
+        .header {
+            background-color: #1f2937;
+            color: white;
+            padding: 25px 40px;
+        }
+
+        .header h1 {
+            margin: 0 0 8px 0;
+        }
+
+        .header p {
+            margin: 0;
+            color: #d1d5db;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .search-box {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .search-box h2 {
+            margin-top: 0;
+        }
+
+        .search-box form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .search-box button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background-color: #2563eb;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .search-box button:hover {
+            background-color: #1d4ed8;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f3f4f6;
+        }
+
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .empty {
+            color: #6b7280;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>Araç Ara</h1>
+        <p>Plaka, marka veya model üzerinden araç arama</p>
+    </div>
+
+    <div class="container">
+
+        <a class="back-link" href="/">
+            ← Ana sayfaya dön
+        </a>
+
+        <div class="search-box">
+
+            <h2>🔎 Araç Ara</h2>
+
+            <form method="get" action="/arac-ara">
+
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ q }}"
+                    placeholder="Plaka, marka veya model..."
+                >
+
+                <button type="submit">
+                    Ara
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="card">
+
+            {% if q %}
+                <h2>"{{ q }}" için sonuçlar</h2>
+            {% else %}
+                <h2>Tüm Araçlar</h2>
+            {% endif %}
+
+            {% if araclar %}
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Plaka</th>
+                        <th>Tür</th>
+                        <th>Marka</th>
+                        <th>Model</th>
+                        <th>Model Yılı</th>
+                        <th>Kilometre</th>
+                        <th>Müşteri</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for arac in araclar %}
+
+                    <tr>
+
+                        <td>{{ arac.arac_id }}</td>
+
+                        <td>
+                            <a href="/arac/{{ arac.arac_id }}">
+                                {{ arac.plaka }}
+                            </a>
+                        </td>
+
+                        <td>{{ arac.arac_tipi }}</td>
+
+                        <td>{{ arac.marka }}</td>
+
+                        <td>{{ arac.model }}</td>
+
+                        <td>{{ arac.model_yili }}</td>
+
+                        <td>{{ arac.kilometre }}</td>
+
+                        <td>
+                            <a href="/musteri/{{ arac.musteri_id }}">
+                                {{ arac.musteri_adi }}
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+                <p class="empty">
+                    Aramanızla eşleşen araç bulunamadı.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>
