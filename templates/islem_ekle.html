@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>İşlem Ekle</title>
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 
 <body>
 
@@ -43,7 +43,14 @@
 
         <label>İşlem Açıklaması:</label>
         <input type="text" name="islem_aciklamasi" required>
-
+        <br><br>
+<label for="calisan_id">İşi yapan usta:</label>
+<select id="calisan_id" name="calisan_id" required>
+    <option value="">Usta seçin</option>
+    {% for personel in personeller %}
+        <option value="{{ personel.kullanici_id }}">{{ personel.ad_soyad }}</option>
+    {% endfor %}
+</select>
         <br><br>
 
         <label>Durum:</label>
@@ -61,8 +68,10 @@
 
         <br><br>
 
-        <label>İşçilik Ücreti:</label>
-        <input type="number" name="iscilik_ucreti" step="0.01" required>
+        {% if request.state.finans_yetkisi %}
+    <label>İşçilik Ücreti:</label>
+    <input type="number" name="iscilik_ucreti" step="0.01">
+{% endif %}
 
         <br><br>
 
@@ -79,6 +88,6 @@
 
     <a href="/">Ana Sayfa</a>
 
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 
 </html>

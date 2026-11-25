@@ -79,7 +79,7 @@
             text-align: center;
         }
     </style>
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 
 <body>
     <div class="login-card">
@@ -112,6 +112,6 @@
             <p class="error">{{ hata }}</p>
         {% endif %}
     </div>
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 </html>
 ```

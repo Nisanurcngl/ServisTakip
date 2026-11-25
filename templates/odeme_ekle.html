@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Yeni Ödeme Ekle</title>
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 <body>
     <h1>Yeni Ödeme / Tahsilat Kaydı</h1>
 
@@ -38,5 +38,5 @@
     <p>
         <a href="/servis/{{ servis_id }}">Servis Detayına Dön</a>
     </p>
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 </html>

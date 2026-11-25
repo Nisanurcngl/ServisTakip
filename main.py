@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form, Request, HTTPException
+from fastapi import FastAPI, Form, Request, HTTPException, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
@@ -6,35 +6,60 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from pwdlib import PasswordHash
 from database import engine
+import os
+from decimal import Decimal
+from datetime import date
+from typing import Literal
+
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 password_hash = PasswordHash.recommended()
 
 app = FastAPI()
 
+def aktif_kullanici_rolu(kullanici_id: int):
+    with engine.connect() as connection:
+        return connection.execute(
+            text("""
+                SELECT rol
+                FROM dbo.KULLANICI
+                WHERE kullanici_id = :kullanici_id AND aktif = 1
+            """),
+            {"kullanici_id": kullanici_id},
+        ).scalar_one_or_none()
+
+
 @app.middleware("http")
 async def giris_kontrol(request: Request, call_next):
     yol = request.url.path
 
-    izinli_yollar = {"/giris", "/cikis"}
-
-    if (
-        yol in izinli_yollar
-        or yol == "/static"
-        or yol.startswith("/static/")
-    ):
+    if yol in {"/giris", "/cikis", "/static"} or yol.startswith("/static/"):
         return await call_next(request)
 
-    if not request.session.get("kullanici_id"):
-        return RedirectResponse(
-            url="/giris",
-            status_code=303
+    kullanici_id = request.session.get("kullanici_id")
+    if not kullanici_id:
+        return RedirectResponse(url="/giris", status_code=303)
+
+    rol = await run_in_threadpool(aktif_kullanici_rolu, kullanici_id)
+    if rol not in {"patron", "muhasebe", "calisan"}:
+        request.session.clear()
+        return RedirectResponse(url="/giris", status_code=303)
+
+    request.state.rol = rol
+    request.state.finans_yetkisi = rol in {"patron", "muhasebe"}
+
+    if (yol == "/odeme-ekle" or yol.startswith("/odeme/")) and not request.state.finans_yetkisi:
+        return JSONResponse(
+            {"detail": "Bu işlem için finans yetkisi gerekiyor."},
+            status_code=403,
         )
 
     return await call_next(request)
 
 app.add_middleware(
     SessionMiddleware,
-    secret_key="fc835140286b76a3bd0e5b94ef0bd923f435d643c7105b3ceb5e97dd29fcc46a",
+    secret_key=os.environ["SERVISTAKIP_SESSION_SECRET"],
     same_site="lax",
     https_only=False
 )
@@ -51,26 +76,85 @@ templates = Jinja2Templates(directory="templates")
 
 
 
+@app.get("/servisler", response_class=HTMLResponse)
 @app.get("/", response_class=HTMLResponse)
 def ana_sayfa(request: Request):
-    kullanici_id = request.session.get("kullanici_id")
+    kullanici_id = request.session["kullanici_id"]
+    servisler_sayfasi = request.url.path == "/servisler"
+    finans_goster = servisler_sayfasi and request.state.finans_yetkisi
+
+    finans_sutunu = ""
+    odeme_baglantisi = ""
+
+    if finans_goster:
+        finans_sutunu = """,
+            CASE
+                WHEN s.gerceklesen_tutar IS NULL THEN NULL
+                WHEN s.gerceklesen_tutar > COALESCE(o.toplam, 0)
+                    THEN s.gerceklesen_tutar - COALESCE(o.toplam, 0)
+                ELSE 0
+            END AS kalan_bakiye
+        """
+        odeme_baglantisi = """
+            OUTER APPLY (
+                SELECT SUM(tutar) AS toplam
+                FROM dbo.ODEME
+                WHERE servis_id = s.servis_id
+            ) AS o
+        """
 
     with engine.connect() as connection:
         kullanici = connection.execute(
             text("""
                 SELECT ad_soyad, rol
                 FROM dbo.KULLANICI
-                WHERE kullanici_id = :kullanici_id
+                WHERE kullanici_id = :kullanici_id;
             """),
-            {"kullanici_id": kullanici_id}
+            {"kullanici_id": kullanici_id},
         ).mappings().first()
+
+        kayitlar = connection.execute(
+            text(f"""
+                SELECT s.servis_id, s.servise_giris_tarihi,
+                       s.ariza_aciklamasi, s.durum,
+                       a.plaka, a.marka, a.model, m.musteri_adi
+                       {finans_sutunu}
+                FROM dbo.SERVIS AS s
+                JOIN dbo.ARAC AS a ON a.arac_id = s.arac_id
+                JOIN dbo.MUSTERI AS m ON m.musteri_id = a.musteri_id
+                {odeme_baglantisi}
+                ORDER BY s.servise_giris_tarihi DESC, s.servis_id DESC;
+            """)
+        ).mappings().all()
+
+    servisler = []
+    servis_akisi = {"beklemede": [], "devam_eden": [], "biten": []}
+
+    for kayit in kayitlar:
+        servis = dict(kayit)
+        durum = (servis["durum"] or "").strip().casefold().replace("\u0307", "")
+
+        if durum in {"tamamlandı", "tamamlandi", "teslim edildi", "bitti", "biten"}:
+            grup = "biten"
+        elif durum in {"devam ediyor", "devam eden", "işlemde", "islemde"}:
+            grup = "devam_eden"
+        else:
+            grup = "beklemede"
+
+        servis["grup"] = grup
+        servisler.append(servis)
+        servis_akisi[grup].append(servis)
 
     return templates.TemplateResponse(
         request=request,
         name="index.html",
         context={
-            "kullanici": kullanici
-        }
+            "kullanici": kullanici,
+            "servisler_sayfasi": servisler_sayfasi,
+            "finans_goster": finans_goster,
+            "servisler": servisler,
+            "servis_akisi": servis_akisi,
+        },
     )
 
 @app.get("/kapak")
@@ -127,11 +211,35 @@ async def cikis_yap(request: Request):
     return RedirectResponse(url="/giris", status_code=303)
 
 def patron_kontrol(request: Request):
-    if request.session.get("rol") != "patron":
+    if request.state.rol != "patron":
         raise HTTPException(
             status_code=403,
             detail="Bu işlem için patron yetkisi gerekiyor."
         )
+    FINANS_ALANLARI = {"tahmini_tutar", "gerceklesen_tutar", "iscilik_ucreti"}
+
+FINANS_ALANLARI = {
+    "tahmini_tutar", "gerceklesen_tutar", "iscilik_ucreti", "yol_ucreti",
+}
+async def finans_formu(request: Request) -> frozenset[str]:
+    form = await request.form()
+    alanlar = FINANS_ALANLARI.intersection(form.keys())
+
+    if alanlar and not request.state.finans_yetkisi:
+        raise HTTPException(
+            status_code=403,
+            detail="Finansal alanları yalnızca patron ve muhasebe düzenleyebilir.",
+        )
+
+    return frozenset(alanlar)
+def gorunur_kayit(request: Request, kayit):
+    if request.state.finans_yetkisi:
+        return kayit
+
+    return {
+        alan: None if alan in FINANS_ALANLARI else deger
+        for alan, deger in kayit.items()
+    }
 @app.get("/musteri-ekle", response_class=HTMLResponse)
 def musteri_ekle_sayfasi(request: Request):
     return templates.TemplateResponse(
@@ -148,6 +256,7 @@ def arac_detay(request: Request, arac_id: int):
             SELECT
                 a.arac_id,
                 a.plaka,
+                a.firma_adi,
                 a.arac_tipi,
                 a.marka,
                 a.model,
@@ -156,10 +265,13 @@ def arac_detay(request: Request, arac_id: int):
                 a.kilometre,
                 a.kayit_tarihi,
                 m.musteri_id,
-                m.musteri_adi
+                m.musteri_adi,
+                k.ad_soyad AS kaydeden_adi
             FROM dbo.ARAC AS a
             JOIN dbo.MUSTERI AS m
                 ON a.musteri_id = m.musteri_id
+                        LEFT JOIN dbo.KULLANICI AS k
+                ON k.kullanici_id = a.kaydeden_kullanici_id    
             WHERE a.arac_id = :arac_id;
         """)
 
@@ -202,9 +314,9 @@ def arac_detay(request: Request, arac_id: int):
     return templates.TemplateResponse(
         request=request,
         name="arac_detay.html",
-        context={
+                context={
             "arac": arac,
-            "servisler": servisler
+            "servisler": [gorunur_kayit(request, s) for s in servisler]
         }
     )
 
@@ -358,69 +470,90 @@ def musteri_ekle(
     }
 )
 @app.get("/arac-ekle")
-def arac_ekle_sayfasi(request: Request):
-
-    sql = text("""
-        SELECT musteri_id, musteri_adi
-        FROM dbo.MUSTERI
-        ORDER BY musteri_adi;
-    """)
-
+def arac_ekle_sayfasi(request: Request, plaka: str = ""):
     with engine.connect() as connection:
-        result = connection.execute(sql)
-        musteriler = result.mappings().all()
+        musteriler = connection.execute(
+            text("""
+                SELECT musteri_id, musteri_adi
+                FROM dbo.MUSTERI
+                ORDER BY musteri_adi;
+            """)
+        ).mappings().all()
 
     return templates.TemplateResponse(
         request=request,
         name="arac_ekle.html",
-        context={
-            "musteriler": musteriler
-        }
+        context={"musteriler": musteriler, "plaka": plaka},
     )
+
+
 @app.post("/arac-ekle")
 def arac_ekle(
     request: Request,
-    musteri_id: int = Form(...),
+    musteri_id: int | None = Form(None),
+    yeni_musteri_adi: str = Form("", max_length=100),
+    yeni_musteri_telefon: str = Form("", max_length=20),
     plaka: str = Form(...),
     arac_tipi: str = Form(...),
     marka: str = Form(...),
     model: str = Form(...),
     model_yili: int = Form(...),
     sasi_no: str = Form(...),
-    kilometre: int = Form(...)
+    kilometre: int = Form(None),
+    firma_adi: str = Form("", max_length=150),
 ):
+    plaka = "".join(plaka.split()).upper()
 
-    sql = text("""
-        INSERT INTO dbo.ARAC
-        (
-            musteri_id,
-            plaka,
-            arac_tipi,
-            marka,
-            model,
-            model_yili,
-            sasi_no,
-            kilometre,
-            kayit_tarihi
-        )
-        OUTPUT INSERTED.arac_id
-        VALUES
-        (
-            :musteri_id,
-            :plaka,
-            :arac_tipi,
-            :marka,
-            :model,
-            :model_yili,
-            :sasi_no,
-            :kilometre,
-            GETDATE()
-        );
-    """)
+    if not plaka or len(plaka) > 20:
+        raise HTTPException(status_code=422, detail="Geçerli bir plaka girin.")
 
     with engine.begin() as connection:
-        result = connection.execute(
-            sql,
+        mevcut_arac_id = connection.execute(
+            text("""
+                SELECT TOP (1) arac_id
+                FROM dbo.ARAC WITH (UPDLOCK, HOLDLOCK)
+                WHERE REPLACE(plaka, N' ', N'')
+                      COLLATE Latin1_General_100_CI_AS = :plaka
+                ORDER BY arac_id DESC;
+            """),
+            {"plaka": plaka},
+        ).scalar_one_or_none()
+
+        if mevcut_arac_id is not None:
+            return RedirectResponse(url=f"/arac/{mevcut_arac_id}", status_code=303)
+        if musteri_id is None:
+            musteri_adi = yeni_musteri_adi.strip()
+            if not musteri_adi:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Kayıtlı bir müşteri seçin veya yeni müşterinin adını girin.",
+                )
+
+            musteri_id = connection.execute(
+                text("""
+                    INSERT INTO dbo.MUSTERI (
+                        musteri_adi, telefon, kayit_tarihi
+                    )
+                    OUTPUT INSERTED.musteri_id
+                    VALUES (:musteri_adi, :telefon, GETDATE());
+                """),
+                {
+                    "musteri_adi": musteri_adi,
+                    "telefon": yeni_musteri_telefon.strip() or None,
+                },
+            ).scalar_one()
+        arac_id = connection.execute(
+            text("""
+                INSERT INTO dbo.ARAC (
+                    musteri_id, plaka, arac_tipi, marka, model,
+                    model_yili, sasi_no, kilometre, firma_adi, kaydeden_kullanici_id, kayit_tarihi
+                )
+                OUTPUT INSERTED.arac_id
+                VALUES (
+                    :musteri_id, :plaka, :arac_tipi, :marka, :model,
+                    :model_yili, :sasi_no, :kilometre, :firma_adi, :kaydeden_kullanici_id, GETDATE()
+                );
+            """),
             {
                 "musteri_id": musteri_id,
                 "plaka": plaka,
@@ -430,19 +563,12 @@ def arac_ekle(
                 "model_yili": model_yili,
                 "sasi_no": sasi_no,
                 "kilometre": kilometre,
-            }
-        )
+                "firma_adi": firma_adi.strip() or None,
+                "kaydeden_kullanici_id": request.session["kullanici_id"],
+            },
+        ).scalar_one()
 
-        arac_id = result.scalar_one()
-
-    return templates.TemplateResponse(
-        request=request,
-        name="arac_ekle.html",
-        context={
-            "mesaj": f"Araç başarıyla eklendi. Araç ID: {arac_id}",
-            "musteriler": []
-        }
-    )
+    return RedirectResponse(url=f"/arac/{arac_id}", status_code=303)
 @app.get("/servis-ekle")
 def servis_ekle_sayfasi(request: Request):
 
@@ -478,10 +604,12 @@ def servis_ekle(
     arac_id: int = Form(...),
     servise_giris_tarihi: str = Form(...),
     ariza_aciklamasi: str = Form(...),
-    kilometre: int = Form(...),
+    kilometre: int = Form(None),
     durum: str = Form(...),
-    tahmini_tutar: float = Form(...),
-    servis_notlari: str = Form("")
+    tahmini_tutar: Decimal | None = Form(None),
+    servis_notlari: str = Form(""),
+    planlanan_isler: str = Form("", max_length=2000),
+    finans_alanlari: frozenset[str] = Depends(finans_formu),
 ):
 
     sql = text("""
@@ -495,7 +623,8 @@ def servis_ekle(
             tahmini_tutar,
             gerceklesen_tutar,
             teslim_tarihi,
-            servis_notlari
+            servis_notlari,
+            planlanan_isler
         )
         OUTPUT INSERTED.servis_id
         VALUES
@@ -508,7 +637,8 @@ def servis_ekle(
             :tahmini_tutar,
             NULL,
             NULL,
-            :servis_notlari
+            :servis_notlari,
+            :planlanan_isler
         );
     """)
 
@@ -523,6 +653,7 @@ def servis_ekle(
                 "durum": durum,
                 "tahmini_tutar": tahmini_tutar,
                 "servis_notlari": servis_notlari if servis_notlari else None,
+                "planlanan_isler": planlanan_isler.strip() or None,
             }
         )
 
@@ -550,7 +681,7 @@ def islem_ekle_sayfasi(
             a.plaka,
             a.marka,
             a.model,
-            s.ariza_aciklamasi,
+            s.planlanan_isler,
             s.durum
         FROM dbo.SERVIS AS s
         JOIN dbo.ARAC AS a
@@ -563,24 +694,35 @@ def islem_ekle_sayfasi(
     with engine.connect() as connection:
         result = connection.execute(sql)
         servisler = result.mappings().all()
+        personeller = connection.execute(
+            text("""
+                SELECT kullanici_id, ad_soyad
+                FROM dbo.KULLANICI
+                WHERE aktif = 1 AND rol IN ('calisan', 'patron')
+                ORDER BY ad_soyad;
+            """)
+        ).mappings().all()
 
     return templates.TemplateResponse(
         request=request,
         name="islem_ekle.html",
         context={
             "servisler": servisler,
-            "secili_servis_id": servis_id
+            "secili_servis_id": servis_id,
+            "personeller": personeller,
         }
     )
 @app.post("/islem-ekle")
 def islem_ekle(
     request: Request,
     servis_id: int = Form(...),
+    calisan_id: int = Form(...),
     islem_aciklamasi: str = Form(...),
     durum: str = Form(...),
     baslangic_tarihi: str = Form(...),
-    iscilik_ucreti: float = Form(...),
-    islem_notlari: str = Form("")
+    iscilik_ucreti: Decimal | None = Form(None),
+    islem_notlari: str = Form(""),
+    finans_alanlari: frozenset[str] = Depends(finans_formu),
 ):
 
     sql = text("""
@@ -590,6 +732,7 @@ def islem_ekle(
             islem_aciklamasi,
             durum,
             calisan_id,
+            kaydeden_kullanici_id,
             baslangic_tarihi,
             bitis_tarihi,
             iscilik_ucreti,
@@ -601,7 +744,8 @@ def islem_ekle(
             :servis_id,
             :islem_aciklamasi,
             :durum,
-            NULL,
+            :calisan_id,
+            :kaydeden_kullanici_id,
             :baslangic_tarihi,
             NULL,
             :iscilik_ucreti,
@@ -610,19 +754,34 @@ def islem_ekle(
     """)
 
     with engine.begin() as connection:
-        result = connection.execute(
+        personel_var = connection.execute(
+            text("""
+                SELECT kullanici_id
+                FROM dbo.KULLANICI
+                WHERE kullanici_id = :calisan_id
+                  AND aktif = 1
+                  AND rol IN ('calisan', 'patron');
+            """),
+            {"calisan_id": calisan_id},
+        ).scalar_one_or_none()
+
+    if personel_var is None:
+            raise HTTPException(status_code=422, detail="Aktif bir usta seçin.")    
+    result = connection.execute(
             sql,
             {
                 "servis_id": servis_id,
                 "islem_aciklamasi": islem_aciklamasi,
                 "durum": durum,
+                "calisan_id": calisan_id,
+                "kaydeden_kullanici_id": request.session["kullanici_id"],
                 "baslangic_tarihi": baslangic_tarihi,
                 "iscilik_ucreti": iscilik_ucreti,
                 "islem_notlari": islem_notlari if islem_notlari else None,
             }
         )
 
-        islem_id = result.scalar_one()
+    islem_id = result.scalar_one()
 
     return RedirectResponse(
         url=f"/servis/{servis_id}",
@@ -639,6 +798,7 @@ def servis_detay(request: Request, servis_id: int):
                 s.servis_id,
                 s.servise_giris_tarihi,
                 s.ariza_aciklamasi,
+                s.planlanan_isler,
                 s.kilometre,
                 s.durum,
                 s.tahmini_tutar,
@@ -673,17 +833,18 @@ def servis_detay(request: Request, servis_id: int):
             )
 
         islem_sql = text("""
-            SELECT
-                islem_id,
-                islem_aciklamasi,
-                durum,
-                baslangic_tarihi,
-                bitis_tarihi,
-                iscilik_ucreti,
-                islem_notlari
-            FROM dbo.ISLEM
-            WHERE servis_id = :servis_id
-            ORDER BY islem_id DESC;
+            SELECT i.islem_id, i.islem_aciklamasi, i.durum,
+                   i.baslangic_tarihi, i.bitis_tarihi,
+                   i.iscilik_ucreti, i.islem_notlari,
+                   usta.ad_soyad AS usta_adi,
+                   kaydeden.ad_soyad AS kaydeden_adi
+            FROM dbo.ISLEM AS i
+            LEFT JOIN dbo.KULLANICI AS usta
+                ON usta.kullanici_id = i.calisan_id
+            LEFT JOIN dbo.KULLANICI AS kaydeden
+                ON kaydeden.kullanici_id = i.kaydeden_kullanici_id
+            WHERE i.servis_id = :servis_id
+            ORDER BY i.islem_id DESC;
         """)
 
         islem_result = connection.execute(
@@ -722,15 +883,29 @@ def servis_detay(request: Request, servis_id: int):
             toplam_odeme_sql,
             {"servis_id": servis_id}
         ).scalar()
-
+        mudahaleler = connection.execute(
+            text("""
+                SELECT mudahale_tarihi, mudahale_yeri,
+                       CASE WHEN :finans_yetkisi = 1
+                            THEN yol_ucreti ELSE NULL END AS yol_ucreti
+                FROM dbo.MUDAHALE
+                WHERE servis_id = :servis_id
+                ORDER BY mudahale_tarihi, mudahale_id;
+            """),
+            {
+                "servis_id": servis_id,
+                "finans_yetkisi": int(request.state.finans_yetkisi),
+            },
+        ).mappings().all()
     return templates.TemplateResponse(
         request=request,
         name="servis_detay.html",
-                context={
-            "servis": servis,
-            "islemler": islemler,
+                        context={
+            "servis": gorunur_kayit(request, servis),
+            "islemler": [gorunur_kayit(request, i) for i in islemler],
             "odemeler": odemeler,
-            "toplam_odeme":toplam_odeme
+            "mudahaleler": mudahaleler,
+            "toplam_odeme": toplam_odeme
         }
     )
 
@@ -744,6 +919,7 @@ def servis_duzenle_sayfasi(request: Request, servis_id: int):
                     servis_id,
                     servise_giris_tarihi,
                     ariza_aciklamasi,
+                    planlanan_isler,
                     kilometre,
                     durum,
                     tahmini_tutar,
@@ -767,7 +943,7 @@ def servis_duzenle_sayfasi(request: Request, servis_id: int):
     return templates.TemplateResponse(
         request=request,
         name="servis_duzenle.html",
-        context={"servis": servis}
+                context={"servis": gorunur_kayit(request, servis)}
     )
 
 @app.post("/servis/{servis_id}/duzenle")
@@ -777,10 +953,12 @@ def servis_duzenle(
     ariza_aciklamasi: str = Form(...),
     kilometre: int | None = Form(None),
     durum: str = Form(...),
-    tahmini_tutar: float | None = Form(None),
-    gerceklesen_tutar: float | None = Form(None),
+    tahmini_tutar: Decimal | None = Form(None),
+    gerceklesen_tutar: Decimal | None = Form(None),
     teslim_tarihi: str = Form(""),
-    servis_notlari: str = Form("")
+    servis_notlari: str = Form(""),
+    planlanan_isler: str = Form("", max_length=2000),
+    finans_alanlari: frozenset[str] = Depends(finans_formu),
 ):
     with engine.begin() as connection:
         sonuc = connection.execute(
@@ -791,10 +969,12 @@ def servis_duzenle(
                     ariza_aciklamasi = :ariza_aciklamasi,
                     kilometre = :kilometre,
                     durum = :durum,
-                    tahmini_tutar = :tahmini_tutar,
-                    gerceklesen_tutar = :gerceklesen_tutar,
-                    teslim_tarihi = :teslim_tarihi,
-                    servis_notlari = :servis_notlari
+                                        tahmini_tutar = CASE WHEN :tahmini_gonderildi = 1
+                        THEN :tahmini_tutar ELSE tahmini_tutar END,
+                    gerceklesen_tutar = CASE WHEN :gerceklesen_gonderildi = 1
+                        THEN :gerceklesen_tutar ELSE gerceklesen_tutar END,
+                                        servis_notlari = :servis_notlari,
+                    planlanan_isler = :planlanan_isler
                 WHERE servis_id = :servis_id
             """),
             {
@@ -805,8 +985,11 @@ def servis_duzenle(
                 "durum": durum,
                 "tahmini_tutar": tahmini_tutar,
                 "gerceklesen_tutar": gerceklesen_tutar,
+                "tahmini_gonderildi": int("tahmini_tutar" in finans_alanlari),
+                "gerceklesen_gonderildi": int("gerceklesen_tutar" in finans_alanlari),
                 "teslim_tarihi": teslim_tarihi or None,
-                "servis_notlari": servis_notlari or None
+                "servis_notlari": servis_notlari or None,
+                "planlanan_isler": planlanan_isler.strip() or None,
             }
         )
 
@@ -856,42 +1039,42 @@ def musteri_ara(request: Request, q: str = ""):
     )
 @app.get("/arac-ara", response_class=HTMLResponse)
 def arac_ara(request: Request, q: str = ""):
-
-    sql = text("""
-        SELECT
-            a.arac_id,
-            a.plaka,
-            a.arac_tipi,
-            a.marka,
-            a.model,
-            a.model_yili,
-            a.kilometre,
-            m.musteri_id,
-            m.musteri_adi
-        FROM dbo.ARAC AS a
-        JOIN dbo.MUSTERI AS m
-            ON a.musteri_id = m.musteri_id
-        WHERE a.plaka LIKE :arama
-           OR a.marka LIKE :arama
-           OR a.model LIKE :arama
-        ORDER BY a.arac_id DESC;
-    """)
+    q = q.strip()
+    plaka = "".join(q.split()).upper()
 
     with engine.connect() as connection:
-        result = connection.execute(
-            sql,
-            {"arama": f"%{q}%"}
-        )
+        araclar = connection.execute(
+            text("""
+                SELECT
+                    a.arac_id, a.plaka, a.arac_tipi, a.marka,
+                    a.model, a.model_yili, a.kilometre,
+                    m.musteri_id, m.musteri_adi,
+                    CASE
+                        WHEN REPLACE(a.plaka, N' ', N'')
+                             COLLATE Latin1_General_100_CI_AS = :plaka
+                        THEN 1 ELSE 0
+                    END AS tam_plaka_eslesmesi
+                FROM dbo.ARAC AS a
+                JOIN dbo.MUSTERI AS m ON a.musteri_id = m.musteri_id
+                WHERE :arama_bos = 1
+                   OR REPLACE(a.plaka, N' ', N'')
+                      COLLATE Latin1_General_100_CI_AS = :plaka
+                   OR a.marka LIKE :arama
+                   OR a.model LIKE :arama
+                ORDER BY tam_plaka_eslesmesi DESC, a.arac_id DESC;
+            """),
+            {"plaka": plaka, "arama_bos": int(not q), "arama": f"%{q}%"},
+        ).mappings().all()
 
-        araclar = result.mappings().all()
+    plaka_eslesmeleri = [a for a in araclar if a["tam_plaka_eslesmesi"]]
+    if len(plaka_eslesmeleri) == 1:
+        arac_id = plaka_eslesmeleri[0]["arac_id"]
+        return RedirectResponse(url=f"/arac/{arac_id}", status_code=303)
 
     return templates.TemplateResponse(
         request=request,
         name="arac_ara.html",
-        context={
-            "araclar": araclar,
-            "q": q
-        }
+        context={"araclar": plaka_eslesmeleri or araclar, "q": q},
     )
 @app.get("/islem/{islem_id}/duzenle", response_class=HTMLResponse)
 def islem_duzenle_sayfasi(request: Request, islem_id: int):
@@ -927,8 +1110,8 @@ def islem_duzenle_sayfasi(request: Request, islem_id: int):
     return templates.TemplateResponse(
         request=request,
         name="islem_duzenle.html",
-        context={
-            "islem": islem
+                context={
+            "islem": gorunur_kayit(request, islem)
         }
     )
 
@@ -940,8 +1123,9 @@ def islem_guncelle(
     durum: str = Form(...),
     baslangic_tarihi: str = Form(...),
     bitis_tarihi: str = Form(""),
-    iscilik_ucreti: float = Form(...),
-    islem_notlari: str = Form("")
+    iscilik_ucreti: Decimal | None = Form(None),
+    islem_notlari: str = Form(""),
+    finans_alanlari: frozenset[str] = Depends(finans_formu),
 ):
 
     sql = text("""
@@ -951,7 +1135,8 @@ def islem_guncelle(
             durum = :durum,
             baslangic_tarihi = :baslangic_tarihi,
             bitis_tarihi = NULLIF(:bitis_tarihi, ''),
-            iscilik_ucreti = :iscilik_ucreti,
+            iscilik_ucreti = CASE WHEN :iscilik_gonderildi = 1
+                THEN :iscilik_ucreti ELSE iscilik_ucreti END,
             islem_notlari = :islem_notlari
         WHERE islem_id = :islem_id;
     """)
@@ -966,6 +1151,7 @@ def islem_guncelle(
                 "baslangic_tarihi": baslangic_tarihi,
                 "bitis_tarihi": bitis_tarihi,
                 "iscilik_ucreti": iscilik_ucreti,
+                                "iscilik_gonderildi": int("iscilik_ucreti" in finans_alanlari),
                 "islem_notlari": islem_notlari
             }
         )
@@ -1164,5 +1350,41 @@ def odeme_sil(odeme_id: int, request: Request):
         url=f"/servis/{servis_id}",
         status_code=303
     )
+@app.post("/servis/{servis_id}/mudahale-ekle", dependencies=[Depends(finans_formu)])
+def mudahale_ekle(
+    servis_id: int,
+    mudahale_tarihi: date = Form(...),
+    mudahale_yeri: Literal["dukkan", "yol"] = Form(...),
+    yol_ucreti: Decimal | None = Form(None, ge=0, max_digits=10, decimal_places=2),
+):
+    if mudahale_yeri == "dukkan" and yol_ucreti is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="Yol ücreti yalnızca yol yardım müdahalesine girilebilir.",
+        )
+
+    with engine.begin() as connection:
+        mudahale_id = connection.execute(
+            text("""
+                INSERT INTO dbo.MUDAHALE (
+                    servis_id, mudahale_tarihi, mudahale_yeri, yol_ucreti
+                )
+                OUTPUT INSERTED.mudahale_id
+                SELECT servis_id, :tarih, :yer, :ucret
+                FROM dbo.SERVIS
+                WHERE servis_id = :servis_id;
+            """),
+            {
+                "servis_id": servis_id,
+                "tarih": mudahale_tarihi,
+                "yer": mudahale_yeri,
+                "ucret": yol_ucreti,
+            },
+        ).scalar_one_or_none()
+
+    if mudahale_id is None:
+        raise HTTPException(status_code=404, detail="Servis bulunamadı.")
+
+    return RedirectResponse(url=f"/servis/{servis_id}", status_code=303)
 
 

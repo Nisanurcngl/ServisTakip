@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Servis Aç</title>
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 
 <body>
 
@@ -40,7 +40,7 @@
         <br><br>
 
         <label>Kilometre:</label>
-        <input type="number" name="kilometre" required>
+        <input type="number" name="kilometre">
 
         <br><br>
 
@@ -53,11 +53,15 @@
 
         <br><br>
 
-        <label>Tahmini Tutar:</label>
-        <input type="number" name="tahmini_tutar" step="0.01" required>
+        {% if request.state.finans_yetkisi %}
+    <label>Tahmini Tutar:</label>
+    <input type="number" name="tahmini_tutar" step="0.01">
+{% endif %}
 
         <br><br>
-
+        <label for="planlanan_isler">Yapılacak İşler:</label>
+<textarea id="planlanan_isler" name="planlanan_isler" maxlength="2000"></textarea>
+<br><br>
         <label>Servis Notları:</label>
         <input type="text" name="servis_notlari">
 
@@ -71,5 +75,5 @@
 
     <a href="/">Ana Sayfa</a>
 
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 </html>

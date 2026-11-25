@@ -70,7 +70,7 @@
 
     </style>
 
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 
 <body>
 
@@ -129,14 +129,11 @@
         >
 
 
-        <label>İşçilik Ücreti</label>
-
-        <input
-            type="number"
-            step="0.01"
-            name="iscilik_ucreti"
-            value="{{ islem.iscilik_ucreti }}"
-        >
+       {% if request.state.finans_yetkisi %}
+    <label>İşçilik Ücreti</label>
+    <input type="number" name="iscilik_ucreti" step="0.01"
+           value="{{ islem.iscilik_ucreti if islem.iscilik_ucreti is not none else '' }}">
+{% endif %}
 
 
         <label>İşlem Notları</label>
@@ -156,6 +153,6 @@
 
 </div>
 
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 
 </html>

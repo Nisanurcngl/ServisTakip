@@ -15,6 +15,7 @@ engine = create_engine(
     f"mssql+pyodbc:///?odbc_connect={params}"
 )
 
-with engine.connect() as connection:
-    result = connection.execute(text("SELECT DB_NAME()"))
-    print("Bağlanılan veritabanı:", result.scalar())
+if __name__ == "__main__":
+    with engine.connect() as connection:
+        result = connection.execute(text("SELECT DB_NAME()"))
+        print("Bağlanılan veritabanı:", result.scalar())

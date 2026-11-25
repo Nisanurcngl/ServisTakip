@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Araç Ekle</title>
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 
 <body>
 
-    <h1>Araç Ekle</h1>
+    <h1>Araç Ekle</h1
 
     {% if mesaj %}
     <p>{{ mesaj }}</p>
@@ -16,21 +16,57 @@
 
     <form method="post" action="/arac-ekle">
 
-        <label>Müşteri:</label>
-        <select name="musteri_id" required>
-            <option value="">Müşteri seçin</option>
+        <label for="musteri_id">Araç Sahibi:</label>
+<select id="musteri_id" name="musteri_id">
+    <option value="">Yeni müşteri ekle</option>
 
-            {% for musteri in musteriler %}
-            <option value="{{ musteri.musteri_id }}">
-                {{ musteri.musteri_adi }}
-            </option>
-            {% endfor %}
-        </select>
+    {% for musteri in musteriler %}
+        <option value="{{ musteri.musteri_id }}">
+            {{ musteri.musteri_adi }}
+        </option>
+    {% endfor %}
+</select>
+
+<div id="yeni_musteri_bolumu">
+    <br>
+    <label for="yeni_musteri_adi">Yeni Müşteri Adı Soyadı:</label>
+    <input id="yeni_musteri_adi" name="yeni_musteri_adi"
+           type="text" maxlength="100">
+
+    <br><br>
+
+    <label for="yeni_musteri_telefon">Telefon (isteğe bağlı):</label>
+    <input id="yeni_musteri_telefon" name="yeni_musteri_telefon"
+           type="tel" maxlength="20">
+</div>
+
+<script>
+    const musteriListesi = document.getElementById("musteri_id");
+    const yeniMusteriBolumu = document.getElementById("yeni_musteri_bolumu");
+    const yeniMusteriAdi = document.getElementById("yeni_musteri_adi");
+    const yeniMusteriTelefon = document.getElementById("yeni_musteri_telefon");
+
+    function musteriFormunuGuncelle() {
+        const yeniMusteri = musteriListesi.value === "";
+        yeniMusteriBolumu.hidden = !yeniMusteri;
+        yeniMusteriAdi.required = yeniMusteri;
+        yeniMusteriAdi.disabled = !yeniMusteri;
+        yeniMusteriTelefon.disabled = !yeniMusteri;
+    }
+
+    musteriListesi.addEventListener("change", musteriFormunuGuncelle);
+    musteriFormunuGuncelle();
+</script>
 
         <br><br>
 
         <label>Plaka:</label>
-        <input type="text" name="plaka" required>
+        <input type="text" name="plaka" value="{{ plaka or '' }}" maxlength="20" required>
+
+<br><br>
+
+<label>Bağlı Olduğu Firma:</label>
+<input type="text" name="firma_adi" maxlength="150">
 
         <br><br>
 
@@ -60,7 +96,7 @@
         <br><br>
 
         <label>Kilometre:</label>
-        <input type="number" name="kilometre" required>
+        <input type="number" name="kilometre">
 
         <br><br>
 
@@ -72,5 +108,5 @@
 
     <a href="/">Ana Sayfa</a>
 
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 </html>

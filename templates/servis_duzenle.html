@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Servis Bilgilerini Düzenle</title>
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 <body>
     <h1>Servis Bilgilerini Düzenle</h1>
 
@@ -39,25 +39,17 @@
         </select>
         <br><br>
 
-        <label>Tahmini Tutar (TL):</label>
-        <input
-            type="number"
-            name="tahmini_tutar"
-            min="0"
-            step="0.01"
-            value="{{ servis.tahmini_tutar if servis.tahmini_tutar is not none else '' }}"
-        >
-        <br><br>
+        {% if request.state.finans_yetkisi %}
+    <label>Tahmini Tutar (TL):</label>
+    <input type="number" name="tahmini_tutar" min="0" step="0.01"
+           value="{{ servis.tahmini_tutar if servis.tahmini_tutar is not none else '' }}">
+    <br><br>
 
-        <label>Gerçekleşen Tutar (TL):</label>
-        <input
-            type="number"
-            name="gerceklesen_tutar"
-            min="0"
-            step="0.01"
-            value="{{ servis.gerceklesen_tutar if servis.gerceklesen_tutar is not none else '' }}"
-        >
-        <br><br>
+    <label>Gerçekleşen Tutar (TL):</label>
+    <input type="number" name="gerceklesen_tutar" min="0" step="0.01"
+           value="{{ servis.gerceklesen_tutar if servis.gerceklesen_tutar is not none else '' }}">
+    <br><br>
+{% endif %}r><br>
 
         <label>Teslim Tarihi:</label>
         <input
@@ -66,7 +58,9 @@
             value="{{ servis.teslim_tarihi.strftime('%Y-%m-%d') if servis.teslim_tarihi else '' }}"
         >
         <br><br>
-
+        <label for="planlanan_isler">Yapılacak İşler:</label>
+<textarea id="planlanan_isler" name="planlanan_isler" maxlength="2000">{{ servis.planlanan_isler or '' }}</textarea>
+<br><br>
         <label>Servis Notları:</label>
         <textarea name="servis_notlari">{{ servis.servis_notlari or '' }}</textarea>
         <br><br>
@@ -77,5 +71,5 @@
     <p>
         <a href="/servis/{{ servis.servis_id }}">Servis Detayına Dön</a>
     </p>
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 </html>

@@ -80,9 +80,11 @@
             color: #2563eb;
         }
     </style>
+<link rel="stylesheet" href="/static/tema.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 
-<body>
+<body class="servis-detay">
 
 <div class="container">
 
@@ -127,21 +129,25 @@
                 {{ servis.durum }}
             </div>
 
-            <div class="info-item">
-                <span class="label">Tahmini Tutar:</span>
-                {{ servis.tahmini_tutar }}
-            </div>
-
-            <div class="info-item">
-                <span class="label">Gerçekleşen Tutar:</span>
-                {{ servis.gerceklesen_tutar or "-" }}
-            </div>
+            {% if request.state.finans_yetkisi %}
+    <div class="info-item">
+        <span class="label">Tahmini Tutar:</span>
+        {{ servis.tahmini_tutar }}
+    </div>
+    <div class="info-item">
+        <span class="label">Gerçekleşen Tutar:</span>
+        {{ servis.gerceklesen_tutar or "-" }}
+    </div>
+{% endif %}
 
             <div class="info-item">
                 <span class="label">Teslim Tarihi:</span>
                 {{ servis.teslim_tarihi or "-" }}
             </div>
-
+            <div class="info-item">
+    <span class="label">Yapılacak İşler:</span>
+    {{ servis.planlanan_isler or "—" }}
+</div>
             <div class="info-item">
                 <span class="label">Servis Notları:</span>
                 {{ servis.servis_notlari or "-" }}
@@ -152,7 +158,57 @@
 
 
     <div class="card">
+<h2>Müdahaleler</h2>
 
+<ul>
+    {% for mudahale in mudahaleler %}
+        <li>
+            {{ mudahale.mudahale_tarihi }} —
+            {{ "Yol Yardım" if mudahale.mudahale_yeri == "yol" else "Dükkân" }}
+            {% if request.state.finans_yetkisi and mudahale.yol_ucreti is not none %}
+                · Yol ücreti {{ mudahale.yol_ucreti }} TL
+            {% endif %}
+        </li>
+    {% else %}
+        <li>Bu servise henüz müdahale eklenmedi.</li>
+    {% endfor %}
+</ul>
+
+<form method="post" action="/servis/{{ servis.servis_id }}/mudahale-ekle">
+    <label for="mudahale_tarihi">Müdahale Tarihi:</label>
+    <input id="mudahale_tarihi" name="mudahale_tarihi" type="date" required>
+
+    <label for="mudahale_yeri">Müdahale Yeri:</label>
+    <select id="mudahale_yeri" name="mudahale_yeri" required>
+        <option value="dukkan">Dükkân</option>
+        <option value="yol">Yol Yardım</option>
+    </select>
+
+    {% if request.state.finans_yetkisi %}
+        <span id="yol_ucreti_alani" hidden>
+            <label for="yol_ucreti">Yol Ücreti (TL):</label>
+            <input id="yol_ucreti" name="yol_ucreti" type="number"
+                   min="0" max="99999999.99" step="0.01" disabled>
+        </span>
+        <script>
+            const yer = document.getElementById("mudahale_yeri");
+            const ucretAlani = document.getElementById("yol_ucreti_alani");
+            const ucretKutusu = document.getElementById("yol_ucreti");
+
+            function yolUcretiniGuncelle() {
+                const yolYardim = yer.value === "yol";
+                ucretAlani.hidden = !yolYardim;
+                ucretKutusu.disabled = !yolYardim;
+                if (!yolYardim) ucretKutusu.value = "";
+            }
+
+            yer.addEventListener("change", yolUcretiniGuncelle);
+            yolUcretiniGuncelle();
+        </script>
+    {% endif %}
+
+    <button type="submit">Müdahale Ekle</button>
+</form>
         <h2>Servise Ait İşlemler</h2>
         <a href="/islem-ekle?servis_id={{ servis.servis_id }}">
     + Yeni İşlem Ekle
@@ -166,10 +222,14 @@
                 <tr>
                     <th>İşlem ID</th>
                     <th>İşlem Açıklaması</th>
+                    <th>İşi Yapan Usta</th>
+<th>İşlemi Kaydeden</th>
                     <th>Durum</th>
                     <th>Başlangıç</th>
                     <th>Bitiş</th>
-                    <th>İşçilik Ücreti</th>
+                    {% if request.state.finans_yetkisi %}
+    <th>İşçilik Ücreti</th>
+{% endif %}
                     <th>Notlar</th>
                     <th>İşlem</th>
 
@@ -183,10 +243,14 @@
                 <tr>
                     <td>{{ islem.islem_id }}</td>
                     <td>{{ islem.islem_aciklamasi }}</td>
+                    <td>{{ islem.usta_adi or "Bilinmiyor" }}</td>
+<td>{{ islem.kaydeden_adi or "Bilinmiyor" }}</td>
                     <td>{{ islem.durum }}</td>
                     <td>{{ islem.baslangic_tarihi }}</td>
                     <td>{{ islem.bitis_tarihi or "-" }}</td>
-                    <td>{{ islem.iscilik_ucreti }}</td>
+                    {% if request.state.finans_yetkisi %}
+    <td>{{ islem.iscilik_ucreti }}</td>
+{% endif %}
                     <td>{{ islem.islem_notlari or "-" }}</td>
                     <td>
     <a href="/islem/{{ islem.islem_id }}/duzenle">Düzenle</a>
@@ -216,6 +280,7 @@
             </p>
 
         {% endif %}
+{% if request.state.finans_yetkisi %}
 <h2>Ödeme / Tahsilat</h2>
 
 <a href="/odeme-ekle?servis_id={{ servis.servis_id }}">
@@ -283,9 +348,10 @@
         {% else %}
             <p>Tutar henüz belirlenmedi.</p>
         {% endif %}
+    {% endif %}
     </div>
 
 </div>
 
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 </html>

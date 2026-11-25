@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Müşteriler</title>
-</head>
+<link rel="stylesheet" href="/static/tema.css"></head>
 
 <body>
-
+    <a class="button" href="/">← Ana Sayfaya Dön</a>
     <h1>Müşteri Listesi</h1>
 
     <table border="1">
@@ -49,5 +49,5 @@
 
     <a href="/">Yeni Müşteri Ekle</a>
 
-</body>
+{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
 </html>

@@ -1,0 +1,347 @@
+:root {
+    --tema-zemin: #f3f5f0;
+    --tema-kart: #fff;
+    --tema-yesil: #173b31;
+    --tema-yesil-acik: #2b5446;
+    --tema-altin: #d9b477;
+    --tema-yazi: #21352d;
+    --tema-soluk: #586b60;
+    --tema-cizgi: #dbe4db;
+    --tema-golge: 0 8px 24px rgba(23, 59, 49, .06);
+    --line: var(--tema-cizgi);
+    --accent: var(--tema-altin);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background: var(--tema-zemin);
+    color: var(--tema-yazi);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    line-height: 1.55;
+}
+
+body :focus-visible {
+    outline: 3px solid #a77532;
+    outline-offset: 3px;
+}
+
+body h1 { letter-spacing: -.035em; }
+body h2, body h3 { letter-spacing: -.015em; }
+
+body .container {
+    width: min(1160px, calc(100% - 40px));
+    margin-inline: auto;
+}
+
+body .topbar, body .sidebar, body .header, body .hero {
+    background-color: var(--tema-yesil);
+    color: #f8fbf7;
+}
+
+body .sidebar { border-color: var(--tema-yesil-acik); }
+body .sidebar summary { color: #efcf9c; }
+body .sidebar a { color: #f3f8f4; }
+
+body .sidebar a:hover,
+body .sidebar a.active,
+body .sidebar a[aria-current="page"] {
+    background: var(--tema-yesil-acik);
+    color: #fff;
+}
+
+body .sidebar a.active,
+body .sidebar a[aria-current="page"] {
+    box-shadow: inset 3px 0 var(--tema-altin);
+}
+
+body .hero-photo {
+    background-image: linear-gradient(90deg, #173b31, transparent 45%),
+                      url("/static/karaman-kapak.jpg");
+}
+
+body .card, body .panel, body .search-box,
+body .customer, body .action, body .flow-column, body .login-card {
+    background: var(--tema-kart);
+    border: 1px solid var(--tema-cizgi);
+    border-radius: 14px;
+    box-shadow: var(--tema-golge);
+}
+
+body .card, body .search-box { padding: clamp(16px, 3vw, 26px); }
+
+body label { color: inherit; font-weight: 650; }
+
+body input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"]),
+body select, body textarea {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #c7d4c9;
+    border-radius: 9px;
+    background: #fafbf8;
+    color: var(--tema-yazi);
+    font: inherit;
+}
+
+body textarea { min-height: 90px; resize: vertical; }
+
+body button:not([type="reset"]),
+body .button, body .overview-button, body input[type="submit"] {
+    min-height: 42px;
+    padding: 9px 15px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--tema-yesil);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+body button:not([type="reset"]):hover,
+body .button:hover, body .overview-button:hover {
+    background: var(--tema-yesil-acik);
+    color: #fff;
+}
+
+body .hero button { background: var(--tema-altin); color: #2c261e; }
+body .hero button:hover { background: #ebcb92; color: #2c261e; }
+
+body .flow-card, body .flow-item {
+    background: #f8faf6;
+    border-color: var(--tema-cizgi);
+    border-radius: 10px;
+}
+
+body .flow-card:hover, body .flow-item:hover, body .action:hover {
+    background: #edf4ee;
+    border-color: #9db7a5;
+}
+
+body .flow-beklemede { --status-color: #a9772e; }
+body .flow-devam_eden { --status-color: #4e7976; }
+body .flow-biten { --status-color: #397955; }
+
+body .flow-column[class*="flow-"] {
+    border-top: 4px solid var(--status-color, var(--tema-cizgi));
+}
+
+body table { width: 100%; border-collapse: collapse; background: #fff; }
+body table th {
+    background: #e8efe8;
+    color: #304b3d;
+    font-weight: 700;
+    text-align: left;
+}
+
+body table th, body table td {
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--tema-cizgi);
+}
+
+body tbody tr:hover td { background: #f5f8f3; }
+body .back-link { color: var(--tema-yesil); font-weight: 650; }
+
+body:has(> form), body:has(> table) {
+    padding: clamp(16px, 4vw, 44px);
+}
+
+body > form {
+    max-width: 720px;
+    padding: clamp(16px, 3vw, 28px);
+    background: var(--tema-kart);
+    border: 1px solid var(--tema-cizgi);
+    border-radius: 14px;
+    box-shadow: var(--tema-golge);
+}
+
+body > form input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"]),
+body > form select, body > form textarea { width: 100%; }
+
+body:has(.login-card) {
+    background: linear-gradient(135deg, #173b31, #3d6354);
+}
+
+@media (max-width: 760px) {
+    body .container { width: calc(100% - 24px); }
+    body .flow-board { grid-template-columns: minmax(0, 1fr); }
+    body .table-wrap, body .table-container { overflow-x: auto; }
+
+    body table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    body table th, body table td { padding: 10px 12px; }
+}
+@media (max-width: 640px) {
+    .servis-detay .info-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .servis-detay .info-item {
+        overflow-wrap: anywhere;
+    }
+
+    .servis-detay form[action$="/mudahale-ekle"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-block: 16px 24px;
+    }
+
+    .servis-detay form[action$="/mudahale-ekle"] input,
+    .servis-detay form[action$="/mudahale-ekle"] select,
+    .servis-detay form[action$="/mudahale-ekle"] button {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .servis-detay #yol_ucreti_alani:not([hidden]) {
+        display: grid;
+        gap: 8px;
+    }
+}
+body:has(.ana-sayfa-kisayol) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+body .ana-sayfa-kisayol {
+    position: fixed;
+    z-index: 100;
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #173b31;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(23, 59, 49, .22);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+body .ana-sayfa-kisayol:hover {
+    background: #2b5446;
+}
+body .ortak-menu {
+    padding: 18px;
+    border: 1px solid #31564a;
+    border-radius: 14px;
+    background: #173b31;
+}
+
+.ortak-marka {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    text-decoration: none;
+}
+
+.ortak-marka small,
+.arac-satiri small {
+    display: block;
+    margin-top: 3px;
+}
+
+.ortak-marka small { color: #d5e1d8; }
+.arac-satiri small { color: #586b60; }
+
+.marka-isareti {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border: 1px solid #9b835a;
+    border-radius: 8px;
+    color: #e3be81;
+    font: italic bold 24px Georgia, serif;
+}
+
+.ortak-menu summary { padding: 8px; cursor: pointer; }
+.ortak-menu nav { display: grid; gap: 4px; margin-top: 8px; }
+.ortak-menu nav a { padding: 10px 12px; border-radius: 8px; text-decoration: none; }
+
+body.araclar-sayfasi { margin: 0; }
+
+.ortak-yerlesim {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+    width: min(1280px, calc(100% - 40px));
+    margin: 24px auto;
+}
+
+body .ortak-yerlesim > .ortak-menu { margin: 0; }
+.araclar-icerik { min-width: 0; }
+
+.araclar-baslik {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.araclar-baslik h1, .araclar-baslik p { margin: 0; }
+.araclar-baslik p { color: #586b60; }
+.araclar-baslik .button, .arac-bos .button { text-decoration: none; }
+
+.araclar-arama, .arac-satiri {
+    padding: 14px 16px;
+    border: 1px solid #dbe4db;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.araclar-arama { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.araclar-arama input { flex: 1 1 160px; }
+
+.gorunmez-etiket {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.araclar-adet { margin-left: 6px; color: #586b60; font-size: .85rem; }
+
+.arac-satiri {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1.2fr auto;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.arac-satiri:hover { border-color: #a4b9aa; }
+.arac-plaka, .arac-ac { color: #173b31; font-weight: 700; }
+.arac-ac { font-size: .9rem; }
+.arac-bos { display: block; }
+.arac-bos p { margin-top: 0; }
+
+@media (max-width: 760px) {
+    .ortak-yerlesim {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        width: calc(100% - 24px);
+        margin-top: 12px;
+    }
+
+    .ortak-menu nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .arac-satiri { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .arac-ac { padding-top: 8px; border-top: 1px solid #dbe4db; }
+}
