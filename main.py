@@ -36,12 +36,13 @@ def aktif_kullanici_rolu(kullanici_id: int):
 async def giris_kontrol(request: Request, call_next):
     yol = request.url.path
 
-    if yol in {"/giris", "/cikis", "/static"} or yol.startswith("/static/"):
+    if yol in {"/kapak", "/giris", "/cikis", "/static"} or yol.startswith("/static/"):
         return await call_next(request)
 
     kullanici_id = request.session.get("kullanici_id")
     if not kullanici_id:
-        return RedirectResponse(url="/giris", status_code=303)
+        hedef = "/kapak" if yol == "/" else "/giris"
+        return RedirectResponse(url=hedef, status_code=303)
 
     rol = await run_in_threadpool(aktif_kullanici_rolu, kullanici_id)
     if rol not in {"patron", "muhasebe", "calisan"}:

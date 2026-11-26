@@ -1,244 +1,55 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KARAMAN OTOMOTİV | Ağır Vasıta Servisi</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        :root {
-            --green: #183D32;
-            --gold: #C6A36A;
-            --cream: #F7F5EF;
-        }
-
-        body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            color: var(--cream);
-            background: var(--green);
-        }
-
-        .topbar {
-            min-height: 88px;
-            padding: 18px 7%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-            border-bottom: 1px solid rgba(255,255,255,.15);
-            background: #183D32;
-        }
-
-        .brand {
-            color: white;
-            font-size: 23px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-        }
-
-        .brand span {
-            display: block;
-            margin-top: 5px;
-            color: var(--gold);
-            font-size: 10px;
-            letter-spacing: 3px;
-        }
-
-        .top-link {
-            color: white;
-            text-decoration: none;
-            font-size: 14px;
-        }
-
-        .hero {
-            min-height: 570px;
-            display: flex;
-            align-items: center;
-            padding: 70px 9%;
-            background:
-                linear-gradient(90deg,
-                    rgba(13, 35, 28, .96) 0%,
-                    rgba(13, 35, 28, .82) 43%,
-                    rgba(13, 35, 28, .20) 100%),
-                url("/static/karaman-kapak.jpg") center 55% / cover no-repeat;
-        }
-
-        .hero-content {
-            max-width: 650px;
-        }
-
-        .eyebrow {
-            color: var(--gold);
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 3px;
-            margin-bottom: 24px;
-        }
-
-        h1 {
-            font-size: clamp(42px, 6vw, 76px);
-            line-height: 1.08;
-            letter-spacing: -2px;
-            margin-bottom: 24px;
-        }
-
-        h1 span {
-            color: var(--gold);
-        }
-
-        .description {
-            max-width: 510px;
-            color: #E0E6E1;
-            font-size: 17px;
-            line-height: 1.9;
-            margin-bottom: 32px;
-        }
-
-        .cta {
-            display: inline-flex;
-            align-items: center;
-            gap: 14px;
-            padding: 16px 23px;
-            color: #172D24;
-            background: var(--gold);
-            border: 1px solid var(--gold);
-            border-radius: 4px;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 1px;
-            transition: .2s ease;
-        }
-
-        .cta:hover {
-            background: #E0C18B;
-            transform: translateY(-2px);
-        }
-
-        .services {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            background: var(--cream);
-            color: var(--green);
-            padding: 34px 7%;
-            gap: 25px;
-        }
-
-        .service {
-            padding: 10px 18px;
-            border-left: 2px solid var(--gold);
-        }
-
-        .service h2 {
-            font-size: 16px;
-            margin-bottom: 8px;
-        }
-
-        .service p {
-            color: #69756E;
-            font-size: 13px;
-            line-height: 1.7;
-        }
-
-        footer {
-            padding: 22px;
-            text-align: center;
-            color: #C8D3CC;
-            background: #122E25;
-            font-size: 12px;
-        }
-
-        @media (max-width: 650px) {
-            .topbar {
-                padding: 18px 5%;
-            }
-
-            .brand {
-                font-size: 18px;
-            }
-
-            .top-link {
-                font-size: 12px;
-            }
-
-            .hero {
-                min-height: 540px;
-                padding: 55px 7%;
-                background-position: 62% center;
-            }
-
-            .description {
-                font-size: 15px;
-            }
-
-            .services {
-                grid-template-columns: 1fr;
-                gap: 18px;
-                padding: 28px 7%;
-            }
-        }
-    </style>
-<link rel="stylesheet" href="/static/tema.css"></head>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Karaman Otomotiv | Ağır Vasıta Servisi</title>
+    <link rel="stylesheet" href="/static/tema.css">
+</head>
 <body class="kapak-sayfasi">
-    <header class="topbar">
-        <div class="brand">
-            KARAMAN OTOMOTİV
-            <span>AĞIR VASITA SERVİSİ</span>
+    <header class="kapak-ust container">
+        <div class="ortak-marka">
+            <span class="marka-isareti" aria-hidden="true">K</span>
+            <span><strong>Karaman Otomotiv</strong><small>Ağır Vasıta Servisi</small></span>
         </div>
-
-        <a class="top-link" href="#hizmetler">Hizmetlerimiz ↓</a>
+        <a href="#hizmetler">Hizmetlerimiz</a>
     </header>
 
-    <main>
-        <section class="hero">
-            <div class="hero-content">
-                <p class="eyebrow">GÜÇLÜ ARAÇLAR · GÜVENİLİR HİZMET</p>
-
-                <h1>
-                    Yolunuz<br>
-                    <span>Güvende.</span>
-                </h1>
-
-                <p class="description">
-                    Ağır vasıta servis ve bakım süreçlerinde
-                    güvenilir çözüm ortağınız KARAMAN OTOMOTİV.
-                    İşinizin devamlılığı için yanınızdayız.
-                </p>
-
-                <a class="cta" href="/">
-                    SERVİSTAKİP'E GİRİŞ <span>→</span>
-                </a>
+    <main class="container">
+        <section class="kapak-giris" aria-labelledby="kapak-baslik">
+            <div class="kapak-metin">
+                <h1 id="kapak-baslik">Yolunuz <span>güvende.</span></h1>
+                <p>Ağır vasıta bakım, onarım ve servis takibi.</p>
+                {% if request.session.get("kullanici_id") %}
+                    <a class="button" href="/">Genel Bakışa dön</a>
+                {% else %}
+                    <a class="button" href="/giris">ServisTakip’e giriş</a>
+                {% endif %}
             </div>
+            <img class="kapak-fotograf" src="/static/karaman-kapak.jpg"
+                 alt="Ağır vasıta servisinde kamyon üzerinde çalışan teknisyen"
+                 width="1000" height="666">
         </section>
 
-        <section class="services" id="hizmetler">
-            <article class="service">
-                <h2>Ağır Vasıta Servisi</h2>
-                <p>Ağır vasıta araçlar için servis çözümleri.</p>
-            </article>
-
-            <article class="service">
-                <h2>Bakım ve Onarım</h2>
-                <p>Araçların bakım ve onarım süreçlerine destek.</p>
-            </article>
-
-            <article class="service">
-                <h2>Servis Takibi</h2>
-                <p>Servis kayıtlarına ve işletme yönetimine tek noktadan erişim.</p>
-            </article>
+        <section class="kapak-hizmetler" id="hizmetler" aria-labelledby="hizmetler-baslik">
+            <h2 id="hizmetler-baslik">Hizmetlerimiz</h2>
+            <div class="kapak-hizmet-listesi">
+                <article class="card">
+                    <h3>Ağır Vasıta Servisi</h3>
+                    <p>Ağır vasıta araçlar için servis çözümleri.</p>
+                </article>
+                <article class="card">
+                    <h3>Bakım ve Onarım</h3>
+                    <p>Araçların bakım ve onarım süreçlerine destek.</p>
+                </article>
+                <article class="card">
+                    <h3>Servis Takibi</h3>
+                    <p>Servis kayıtlarına tek noktadan erişim.</p>
+                </article>
+            </div>
         </section>
     </main>
 
-    <footer>
-        © KARAMAN OTOMOTİV · Tüm hakları saklıdır.
-    </footer>
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
+    <footer class="kapak-alt container">© Karaman Otomotiv</footer>
+</body>
 </html>

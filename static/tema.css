@@ -543,6 +543,12 @@ body .login-card {
 .login-card form { display: grid; gap: 8px; }
 .login-card form input { width: 100%; margin-bottom: 8px; }
 .login-card form button { margin-top: 4px; }
+.login-kapak-link {
+    display: table;
+    margin: 14px auto 0;
+    padding: 8px 4px;
+}
+
 .login-card .error {
     margin: 4px 0;
     padding: 8px 10px;
@@ -552,18 +558,67 @@ body .login-card {
     color: var(--metin);
 }
 
-body.kapak-sayfasi .hero {
-    background: #64748B url("/static/karaman-kapak.jpg") center / cover no-repeat;
-    background-blend-mode: multiply;
+.kapak-ust {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    padding-block: 16px;
 }
 
-body.kapak-sayfasi .services,
-body.kapak-sayfasi footer { background: var(--arka-plan); color: var(--ikincil-metin); }
-body.kapak-sayfasi .service { color: var(--metin); }
-body.kapak-sayfasi .service p { color: var(--ikincil-metin); }
-body.kapak-sayfasi .eyebrow,
-body.kapak-sayfasi h1 span,
-body.kapak-sayfasi .brand span { color: var(--vurgu); }
+.kapak-ust > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.kapak-giris {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "fotograf" "metin";
+    border: 1px solid var(--cizgi);
+    border-radius: var(--radius);
+    background: var(--yuzey);
+    box-shadow: var(--golge);
+    overflow: hidden;
+}
+
+.kapak-metin {
+    grid-area: metin;
+    align-self: center;
+    padding: clamp(20px, 5vw, 56px);
+}
+
+.kapak-metin h1 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 4.25rem);
+    line-height: 1.1;
+}
+
+.kapak-metin h1 span { color: var(--vurgu); }
+.kapak-metin p { margin: 16px 0 24px; color: var(--ikincil-metin); }
+
+.kapak-fotograf {
+    grid-area: fotograf;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: center;
+}
+
+.kapak-hizmetler { margin-block: 28px; }
+.kapak-hizmet-listesi { display: grid; gap: 12px; }
+.kapak-hizmet-listesi h3 { margin: 0 0 8px; }
+.kapak-hizmet-listesi p { margin: 0; color: var(--ikincil-metin); }
+.kapak-alt {
+    border-top: 1px solid var(--cizgi);
+    padding-block: 14px 24px;
+    color: var(--ikincil-metin);
+    font-size: .9rem;
+}
 
 .islem-parca-formu {
     min-width: 0;
@@ -610,6 +665,14 @@ body.kapak-sayfasi .brand span { color: var(--vurgu); }
 }
 
 @media (min-width: 800px) {
+    .kapak-giris {
+        grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+        grid-template-areas: "metin fotograf";
+    }
+
+    .kapak-fotograf { height: 100%; }
+    .kapak-hizmet-listesi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
     .page-layout, .ortak-yerlesim {
         grid-template-columns: 216px minmax(0, 1fr);
         gap: 24px;
