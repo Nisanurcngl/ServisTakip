@@ -75,6 +75,10 @@
     --space-10: 2.5rem;
     --space-12: 3rem;
     --sidebar-width: 16rem;
+    --drawer-width: 280px;
+    --drawer-duration: 280ms;
+    --drawer-easing: cubic-bezier(.2, .7, .25, 1);
+    --drawer-overlay: rgb(26 44 36 / 48%);
     --content-width: 100rem;
     --touch: 44px;
     --page-padding: clamp(var(--space-4), 3vw, var(--space-10));
@@ -115,21 +119,47 @@ svg { display: block; flex: none; }
     background: var(--surface);
 }
 
-.mobile-menu {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-height: var(--touch);
-    padding: var(--space-3) var(--page-padding);
-    border: 0;
+.sidebar-panel {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(var(--drawer-width), 85vw);
+    overflow: auto;
+    overscroll-behavior: contain;
     background: var(--brand);
-    color: var(--sidebar-text);
-    font-weight: 700;
-    text-align: left;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform var(--drawer-duration) var(--drawer-easing),
+                visibility 0s var(--drawer-duration);
 }
-.sidebar-panel { display: none; }
-.sidebar-panel.is-open { display: block; }
+.sidebar-panel.is-open {
+    visibility: visible;
+    transform: translateX(0);
+    transition-delay: 0s;
+}
+.sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: var(--drawer-overlay);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--drawer-duration) var(--drawer-easing),
+                visibility 0s var(--drawer-duration);
+}
+.drawer-open .sidebar-overlay {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
+}
+html.drawer-open { overflow: hidden; }
+.drawer-open .workspace {
+    position: fixed;
+    top: var(--drawer-scroll-offset, 0px);
+    inset-inline: 0;
+    overflow: hidden;
+}
+
 .sidebar {
     display: flex;
     flex-direction: column;
@@ -140,7 +170,8 @@ svg { display: block; flex: none; }
     color: var(--sidebar-text);
 }
 .sidebar a { color: inherit; }
-.sidebar :focus-visible, .mobile-menu:focus-visible { outline-color: var(--accent-light); outline-offset: -3px; }
+.sidebar :focus-visible { outline-color: var(--accent-light); outline-offset: -3px; }
+.sidebar-heading { display: flex; align-items: center; justify-content: space-between; }
 .sidebar-brand, .ortak-marka, .login-brand {
     display: flex;
     align-items: center;
@@ -226,6 +257,7 @@ svg { display: block; flex: none; }
 }
 .workspace-bar, .page-heading, .list-toolbar, .list-footer, .panel-title { justify-content: space-between; }
 .workspace-bar { flex-wrap: wrap; margin-bottom: var(--space-6); }
+.workspace-leading { display: flex; align-items: center; gap: var(--space-2); }
 .workspace-meta, .workspace-status { color: var(--muted); font-size: .82rem; }
 .workspace-status::before, .status-pill::before {
     content: "";
@@ -266,6 +298,20 @@ button:hover, .button:hover { background: var(--brand-hover); color: var(--surfa
     text-decoration: none;
 }
 .icon-button:hover { background: var(--surface-muted); color: var(--brand); }
+.mobile-menu.icon-button {
+    padding: 0;
+    border-color: var(--line-control);
+    background: var(--surface);
+    color: var(--brand);
+}
+.mobile-menu.icon-button:hover { background: var(--surface-muted); }
+.sidebar-close.icon-button {
+    flex: 0 0 var(--touch);
+    padding: 0;
+    background: transparent;
+    color: var(--sidebar-text);
+}
+.sidebar-close.icon-button:hover { background: var(--sidebar-active); }
 
 .card, .data-card, .form-card, .metric, .login-card, .kapak-giris, .kapak-hizmetler {
     min-width: 0;
@@ -431,26 +477,30 @@ body.giris-sayfasi { display: grid; place-items: center; min-height: 100svh; pad
     .flow-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 54rem) {
-    .mobile-menu { display: none; }
-    .sidebar-panel {
-        display: block;
-        position: fixed;
-        inset: 0 auto 0 0;
-        width: var(--sidebar-width);
-        overflow: auto;
-        background: var(--brand);
-    }
-    .workspace { padding-inline-start: var(--sidebar-width); }
-    .workspace-main { padding-top: var(--space-5); }
-    .workspace-bar { margin-bottom: var(--space-8); }
-    .page-heading { margin-bottom: var(--space-8); }
     .kapak-giris { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); grid-template-areas: "metin fotograf"; }
     .kapak-fotograf { height: 100%; }
     .kapak-hizmet-listesi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .islem-parca-satiri { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
     .islem-parca-satiri button { grid-column: 1 / -1; }
 }
+@media (min-width: 1024px) {
+    .mobile-menu.icon-button, .sidebar-close.icon-button, .sidebar-overlay { display: none; }
+    .sidebar-panel {
+        width: var(--sidebar-width);
+        visibility: visible;
+        transform: none;
+        transition: none;
+    }
+    .workspace { padding-inline-start: var(--sidebar-width); }
+    .workspace-main { padding-top: var(--space-5); }
+    .workspace-bar { margin-bottom: var(--space-8); }
+    .page-heading { margin-bottom: var(--space-8); }
+}
 @media (min-width: 79rem) {
     .overview-grid { grid-template-columns: minmax(0, 2.3fr) minmax(15rem, 1fr); }
     .quick-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar-panel, .sidebar-overlay { transition: none; }
 }

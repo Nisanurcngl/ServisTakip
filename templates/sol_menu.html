@@ -1,9 +1,14 @@
 {% from "simgeler.html" import icon %}
 <aside class="sidebar">
-    <a class="sidebar-brand" href="/" aria-label="Karaman Otomotiv, Genel bakış">
-        <span class="marka-isareti" aria-hidden="true">K</span>
-        <span><strong>Karaman</strong><small>Otomotiv</small></span>
-    </a>
+    <div class="sidebar-heading">
+        <a class="sidebar-brand" href="/" aria-label="Karaman Otomotiv, Genel bakış">
+            <span class="marka-isareti" aria-hidden="true">K</span>
+            <span><strong>Karaman</strong><small>Otomotiv</small></span>
+        </a>
+        <button class="icon-button sidebar-close" type="button" aria-label="Menüyü kapat">
+            {{ icon("close") }}
+        </button>
+    </div>
     <div class="sidebar-product"><span>ServisTakip</span><small>v1.0</small></div>
 
     <nav class="sidebar-nav" aria-label="Çalışma alanı">

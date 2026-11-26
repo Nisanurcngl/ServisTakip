@@ -10,16 +10,20 @@
 </head>
 <body class="workspace">
     <a class="skip-link" href="#icerik">İçeriğe geç</a>
-    <button type="button" class="mobile-menu" aria-expanded="false" aria-controls="menu-panel">
-        {{ icon("menu") }} Menü
-    </button>
+    <div class="sidebar-overlay" aria-hidden="true"></div>
     <div class="sidebar-panel" id="menu-panel">
         {% include "sol_menu.html" %}
     </div>
 
     <main class="workspace-main" id="icerik">
         <div class="workspace-bar">
-            <span class="workspace-status">Çalışma alanı güncel</span>
+            <div class="workspace-leading">
+                <button type="button" class="icon-button mobile-menu" aria-label="Menüyü aç"
+                        aria-expanded="false" aria-controls="menu-panel">
+                    {{ icon("menu") }}
+                </button>
+                <span class="workspace-status">Çalışma alanı güncel</span>
+            </div>
             <div class="workspace-meta">
                 <time datetime="{{ calisma_tarihi.isoformat() if calisma_tarihi else '' }}">{{ calisma_tarihi | tarih }}</time>
                 <a class="icon-button" href="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query else '' }}"
