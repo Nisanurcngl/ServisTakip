@@ -18,6 +18,12 @@
     </form>
 </section>
 
+<section class="card workspace-section quick-links" aria-label="Hızlı işlemler">
+    {{ action("/arac-ekle", "Araç ekle") }}
+    {{ action("/musteri-ekle", "Müşteri ekle") }}
+    {{ action("/islem-ekle", "İşlem ekle") }}
+</section>
+
 <section class="metrics workspace-section" aria-label="Servis özeti">
     <a class="metric" href="/servisler?durum=acik"><small>Açık servis</small><strong>{{ (servis_akisi.progress | length) + (servis_akisi.wait | length) }}</strong></a>
     <a class="metric" href="/servisler?durum=wait"><small>Bekleyen</small><strong>{{ servis_akisi.wait | length }}</strong></a>
@@ -45,12 +51,6 @@
         </ul>
     </section>
 </div>
-
-<section class="card workspace-section quick-links" aria-label="Hızlı işlemler">
-    {{ action("/arac-ekle", "Araç ekle") }}
-    {{ action("/musteri-ekle", "Müşteri ekle") }}
-    {{ action("/islem-ekle", "İşlem ekle") }}
-</section>
 
 <section class="workspace-section" aria-labelledby="flow-title">
     <div class="panel-title"><h2 id="flow-title">Servis Akışı</h2></div>
