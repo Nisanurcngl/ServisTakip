@@ -21,20 +21,25 @@
 <section class="data-card workspace-section">
     <div class="panel-title"><h2>Servis geçmişi</h2></div>
     {% if servisler %}
-        <div class="table-scroll" role="region" aria-label="Servis geçmişi" tabindex="0">
-            <table aria-label="Servis geçmişi">
-                <thead><tr>
+        <div class="table-scroll mobile-record-table" role="region" aria-label="Servis geçmişi" tabindex="0">
+            <table role="table" aria-label="Servis geçmişi">
+                <thead role="rowgroup"><tr role="row">
                     <th scope="col">Servis</th><th scope="col">Giriş tarihi</th><th scope="col">Kilometre</th><th scope="col">Durum</th>
                     {% if request.state.finans_yetkisi %}<th scope="col" class="amount">Tahmini tutar</th><th scope="col" class="amount">Gerçekleşen tutar</th>{% endif %}
                     <th scope="col"><span class="sr-only">Detay</span></th>
                 </tr></thead>
-                <tbody>
+                <tbody role="rowgroup">
                     {% for row in servisler %}
                         {% set href = "/servis/" ~ row.servis_id %}
-                        <tr>
-                            <td>{{ record_name("service", row.ariza_aciklamasi or "Servis", "#" ~ row.servis_id, href) }}</td>
-                            <td class="nowrap">{{ row.servise_giris_tarihi | tarih }}</td><td>{{ row.kilometre if row.kilometre is not none else "—" }}</td><td>{{ status(row.durum) }}</td>
-                            {% if request.state.finans_yetkisi %}<td class="amount">{{ row.tahmini_tutar | para }}</td><td class="amount">{{ row.gerceklesen_tutar | para }}</td>{% endif %}
+                        <tr role="row">
+                            <td role="cell" class="mobile-record-wide">{{ record_name("service", row.ariza_aciklamasi or "Servis", "#" ~ row.servis_id, href) }}</td>
+                            <td role="cell" class="nowrap" data-mobile-label="Giriş tarihi">{{ row.servise_giris_tarihi | tarih }}</td>
+                            <td role="cell" data-mobile-label="Kilometre">{{ row.kilometre if row.kilometre is not none else "—" }}</td>
+                            <td role="cell" data-mobile-label="Durum">{{ status(row.durum) }}</td>
+                            {% if request.state.finans_yetkisi %}
+                                <td role="cell" class="amount" data-mobile-label="Tahmini tutar">{{ row.tahmini_tutar | para }}</td>
+                                <td role="cell" class="amount" data-mobile-label="Gerçekleşen tutar">{{ row.gerceklesen_tutar | para }}</td>
+                            {% endif %}
                             {{ row_link(href, "Servis detayını aç") }}
                         </tr>
                     {% endfor %}

@@ -9,7 +9,12 @@
 {% block content %}
 <section class="card quick-tools" aria-label="Hızlı aramalar">
     <form class="list-search" action="/arac-ara" method="get">
-        <label class="search-field">{{ icon("search", 19) }}<span class="sr-only">Plaka</span><input type="search" name="q" placeholder="Plakayla araç bul" required></label>
+        <label class="search-field">
+            {{ icon("search", 19) }}
+            <span class="sr-only">Plaka</span>
+            <input type="search" name="q" placeholder="Plakayla araç bul" autocapitalize="characters"
+                   spellcheck="false" enterkeyhint="search" required>
+        </label>
         <button type="submit">Ara</button>
     </form>
     <form class="list-search" action="/musteri-ara" method="get">

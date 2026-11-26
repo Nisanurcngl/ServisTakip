@@ -15,7 +15,7 @@
 {%- endmacro %}
 
 {% macro row_link(href, label) -%}
-    <td class="record-open"><a class="icon-button" href="{{ href }}" aria-label="{{ label }}" title="{{ label }}">{{ icon("arrow", 17) }}</a></td>
+    <td role="cell" class="record-open"><a class="icon-button" href="{{ href }}" aria-label="{{ label }}" title="{{ label }}">{{ icon("arrow", 17) }}</a></td>
 {%- endmacro %}
 
 {% macro status(value) -%}
@@ -30,7 +30,8 @@
             <label class="search-field">
                 {{ icon("search", 19) }}
                 <span class="sr-only">{{ search_label }}</span>
-                <input type="search" name="q" value="{{ q }}" placeholder="{{ search_label }}"
+                <input type="search" name="q" value="{{ q }}" placeholder="{{ search_label }}" enterkeyhint="search"
+                       {% if search_action == "/arac-ara" %}autocapitalize="characters" spellcheck="false"{% endif %}
                        {% if not search_action %}data-record-search{% endif %}>
             </label>
             {% if search_action %}
@@ -59,7 +60,7 @@
 {%- endmacro %}
 
 {% macro empty_row(colspan, message) -%}
-    <tr data-record-empty hidden><td colspan="{{ colspan }}" class="empty">{{ message }}</td></tr>
+    <tr role="row" data-record-empty hidden><td role="cell" colspan="{{ colspan }}" class="empty">{{ message }}</td></tr>
 {%- endmacro %}
 
 {% macro info(label, value) -%}

@@ -1632,7 +1632,7 @@ def mudahale_ekle(
     if mudahale_id is None:
         raise HTTPException(status_code=404, detail="Servis bulunamadı.")
 
-    return RedirectResponse(url=f"/servis/{servis_id}", status_code=303)
+    return RedirectResponse(url=f"/servis/{servis_id}#mudahaleler", status_code=303)
 
 
 

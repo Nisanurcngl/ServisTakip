@@ -1,30 +1,30 @@
 {% from "bilesenler.html" import record_name, row_link, status, empty_row %}
 {% macro service_table(rows, show_finance, label="Servis kayıtları") %}
-<div class="table-scroll" role="region" aria-label="{{ label }}" tabindex="0">
-    <table aria-label="{{ label }}">
-        <thead>
-            <tr>
+<div class="table-scroll mobile-record-table" role="region" aria-label="{{ label }}" tabindex="0">
+    <table role="table" aria-label="{{ label }}">
+        <thead role="rowgroup">
+            <tr role="row">
                 <th scope="col">Araç / müşteri</th><th scope="col">Servis bilgisi</th>
                 <th scope="col">Giriş tarihi</th><th scope="col">Durum</th>
                 {% if show_finance %}<th scope="col" class="amount">Kalan bakiye</th>{% endif %}
                 <th scope="col"><span class="sr-only">Detay</span></th>
             </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
             {% for row in rows %}
                 {% set code, _ = kayit_durumu(row.durum) %}
                 {% set href = "/servis/" ~ row.servis_id %}
-                <tr data-record data-group="{{ code }}" data-extra-group="{{ 'acik' if code in ['progress', 'wait'] else 'kapali' }}">
-                    <td>{{ record_name("vehicle", row.plaka, row.musteri_adi, href) }}</td>
-                    <td><strong>{{ row.ariza_aciklamasi or "Arıza açıklaması yok" }}</strong><br>
+                <tr role="row" data-record data-group="{{ code }}" data-extra-group="{{ 'acik' if code in ['progress', 'wait'] else 'kapali' }}">
+                    <td role="cell" class="mobile-record-wide">{{ record_name("vehicle", row.plaka, row.musteri_adi, href) }}</td>
+                    <td role="cell" class="mobile-record-wide"><strong>{{ row.ariza_aciklamasi or "Arıza açıklaması yok" }}</strong><br>
                         <small>#{{ row.servis_id }} · {{ row.marka or "" }} {{ row.model or "" }}</small></td>
-                    <td class="nowrap">{{ row.servise_giris_tarihi | tarih }}</td>
-                    <td>{{ status(row.durum) }}</td>
-                    {% if show_finance %}<td class="amount">{{ row.kalan_bakiye | para }}</td>{% endif %}
+                    <td role="cell" class="nowrap" data-mobile-label="Giriş tarihi">{{ row.servise_giris_tarihi | tarih }}</td>
+                    <td role="cell" data-mobile-label="Durum">{{ status(row.durum) }}</td>
+                    {% if show_finance %}<td role="cell" class="amount" data-mobile-label="Kalan bakiye">{{ row.kalan_bakiye | para }}</td>{% endif %}
                     {{ row_link(href, row.plaka ~ " servis detayını aç") }}
                 </tr>
             {% else %}
-                <tr><td colspan="{{ 6 if show_finance else 5 }}" class="empty">Henüz servis kaydı yok.</td></tr>
+                <tr role="row"><td role="cell" colspan="{{ 6 if show_finance else 5 }}" class="empty">Henüz servis kaydı yok.</td></tr>
             {% endfor %}
             {% if rows %}{{ empty_row(6 if show_finance else 5, "Filtreye uyan servis kaydı yok.") }}{% endif %}
         </tbody>

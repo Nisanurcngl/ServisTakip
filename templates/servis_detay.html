@@ -5,7 +5,10 @@
 {% set page_description = servis.plaka ~ " · " ~ servis.musteri_adi %}
 {% set back_url = "/arac/" ~ servis.arac_id %}
 {% set back_label = "Araç detayına dön" %}
-{% block actions %}{{ action("/servis/" ~ servis.servis_id ~ "/duzenle", "Servisi düzenle", "service") }}{% endblock %}
+{% block actions %}
+    <a class="button" href="#mudahale-formu">{{ icon("plus", 19) }} Müdahale ekle</a>
+    <a class="button button-secondary" href="/servis/{{ servis.servis_id }}/duzenle">Servisi düzenle</a>
+{% endblock %}
 {% block content %}
 {% set finans = request.state.finans_yetkisi %}
 <section class="card">
@@ -25,7 +28,7 @@
     </dl>
 </section>
 
-<section class="card workspace-section">
+<section class="card workspace-section" id="mudahaleler">
     <h2>Müdahaleler</h2>
     <ul>
         {% for row in mudahaleler %}
@@ -33,32 +36,37 @@
                 {% if finans and row.yol_ucreti is not none %} · Yol ücreti {{ row.yol_ucreti | para }}{% endif %}</li>
         {% else %}<li>Bu servise henüz müdahale eklenmedi.</li>{% endfor %}
     </ul>
-    <form class="mudahale-form" method="post" action="/servis/{{ servis.servis_id }}/mudahale-ekle">
-        <label>Müdahale tarihi <input name="mudahale_tarihi" type="date" required></label>
-        <label>Müdahale yeri
-            <select id="mudahale_yeri" name="mudahale_yeri" required>
-                <option value="dukkan">Dükkân</option><option value="yol">Yol yardım</option>
-            </select>
+    <form class="mudahale-form" id="mudahale-formu" method="post" action="/servis/{{ servis.servis_id }}/mudahale-ekle">
+        <fieldset class="mudahale-options">
+            <legend>Müdahale yeri</legend>
+            <div class="mudahale-choices">
+                <label><input name="mudahale_yeri" type="radio" value="dukkan" checked required> Dükkân</label>
+                <label><input name="mudahale_yeri" type="radio" value="yol"> Yol yardımı</label>
+            </div>
+        </fieldset>
+        <label class="mudahale-field">Müdahale tarihi
+            <input name="mudahale_tarihi" type="date" value="{{ calisma_tarihi }}" required>
         </label>
         {% if finans %}
-            <label id="yol_ucreti_alani" hidden>Yol ücreti (TL)
+            <label class="mudahale-field" id="yol_ucreti_alani" hidden>Yol ücreti (TL)
                 <input id="yol_ucreti" name="yol_ucreti" type="number" min="0" max="99999999.99" step="0.01" disabled>
             </label>
             <script>
-                const yer = document.getElementById("mudahale_yeri");
+                const mudahaleFormu = document.getElementById("mudahale-formu");
                 const ucretAlani = document.getElementById("yol_ucreti_alani");
                 const ucretKutusu = document.getElementById("yol_ucreti");
                 function yolUcretiniGuncelle() {
-                    const yolYardim = yer.value === "yol";
+                    const yolYardim = mudahaleFormu.elements.mudahale_yeri.value === "yol";
                     ucretAlani.hidden = !yolYardim;
                     ucretKutusu.disabled = !yolYardim;
                     if (!yolYardim) ucretKutusu.value = "";
                 }
-                yer.addEventListener("change", yolUcretiniGuncelle);
+                mudahaleFormu.addEventListener("change", yolUcretiniGuncelle);
+                window.addEventListener("pageshow", yolUcretiniGuncelle);
                 yolUcretiniGuncelle();
             </script>
         {% endif %}
-        <button type="submit">Müdahale ekle</button>
+        <button type="submit">Müdahaleyi kaydet</button>
     </form>
 </section>
 
@@ -68,18 +76,18 @@
         {{ action("/islem-ekle?servis_id=" ~ servis.servis_id, "Yeni işlem ekle") }}
     </div>
     {% if islemler %}
-        <div class="table-scroll" role="region" aria-label="Servise ait işlemler" tabindex="0">
-            <table aria-label="Servise ait işlemler">
-                <thead><tr>
+        <div class="table-scroll mobile-record-table" role="region" aria-label="Servise ait işlemler" tabindex="0">
+            <table role="table" aria-label="Servise ait işlemler">
+                <thead role="rowgroup"><tr role="row">
                     <th scope="col">İşlem / parçalar</th><th scope="col">İşi yapan usta</th><th scope="col">İşlemi kaydeden</th>
                     <th scope="col">Durum</th><th scope="col">Başlangıç</th><th scope="col">Bitiş</th>
                     {% if finans %}<th scope="col" class="amount">İşçilik ücreti</th>{% endif %}
                     <th scope="col">Notlar</th><th scope="col">İşlem seçenekleri</th>
                 </tr></thead>
-                <tbody>
+                <tbody role="rowgroup">
                     {% for row in islemler %}
-                        <tr>
-                            <td>
+                        <tr role="row">
+                            <td role="cell" class="mobile-record-wide">
                                 <strong>{{ row.islem_aciklamasi }}</strong> <small>#{{ row.islem_id }}</small>
                                 {% set parcalar = islem_parcalari.get(row.islem_id, []) %}
                                 {% if parcalar %}
@@ -94,12 +102,14 @@
                                     </ul>
                                 {% endif %}
                             </td>
-                            <td>{{ row.usta_adi or "—" }}</td><td>{{ row.kaydeden_adi or "—" }}</td>
-                            <td>{{ status(row.durum) }}</td><td class="nowrap">{{ row.baslangic_tarihi | tarih }}</td>
-                            <td class="nowrap">{{ row.bitis_tarihi | tarih }}</td>
-                            {% if finans %}<td class="amount">{{ row.iscilik_ucreti | para }}</td>{% endif %}
-                            <td>{{ row.islem_notlari or "—" }}</td>
-                            <td><div class="detail-actions">
+                            <td role="cell" data-mobile-label="İşi yapan usta">{{ row.usta_adi or "—" }}</td>
+                            <td role="cell" data-mobile-label="İşlemi kaydeden">{{ row.kaydeden_adi or "—" }}</td>
+                            <td role="cell" data-mobile-label="Durum">{{ status(row.durum) }}</td>
+                            <td role="cell" class="nowrap" data-mobile-label="Başlangıç">{{ row.baslangic_tarihi | tarih }}</td>
+                            <td role="cell" class="nowrap" data-mobile-label="Bitiş">{{ row.bitis_tarihi | tarih }}</td>
+                            {% if finans %}<td role="cell" class="amount" data-mobile-label="İşçilik ücreti">{{ row.iscilik_ucreti | para }}</td>{% endif %}
+                            <td role="cell" data-mobile-label="Notlar">{{ row.islem_notlari or "—" }}</td>
+                            <td role="cell" class="mobile-record-wide"><div class="detail-actions">
                                 <a class="button button-secondary" href="/islem/{{ row.islem_id }}/duzenle">Düzenle</a>
                                 <form method="post" action="/islem/{{ row.islem_id }}/sil"
                                       onsubmit="return confirm('Bu işlem silinsin mi?');">

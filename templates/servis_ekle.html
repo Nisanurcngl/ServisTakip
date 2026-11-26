@@ -22,7 +22,7 @@
                     {% endfor %}
                 </select>
             </label>
-            <label>Servise giriş tarihi<input type="date" name="servise_giris_tarihi" required></label>
+            <label>Servise giriş tarihi<input type="date" name="servise_giris_tarihi" value="{{ calisma_tarihi }}" required></label>
             <label>Durum<select name="durum" required>{{ status_options() }}</select></label>
             <label class="full-width">Arıza açıklaması<textarea name="ariza_aciklamasi" required></textarea></label>
             <label>Kilometre (isteğe bağlı)<input type="number" name="kilometre"></label>

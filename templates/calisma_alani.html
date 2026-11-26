@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ page_title }} | ServisTakip</title>
+    {% include "web_uygulamasi.html" %}
     <link rel="stylesheet" href="/static/tema.css">
     <script src="/static/calisma-alani.js" defer></script>
 </head>
@@ -23,6 +24,7 @@
                     {{ icon("menu") }}
                 </button>
                 <span class="workspace-status">Çalışma alanı güncel</span>
+                <span class="workspace-mobile-brand">ServisTakip</span>
             </div>
             <div class="workspace-meta">
                 <time datetime="{{ calisma_tarihi.isoformat() if calisma_tarihi else '' }}">{{ calisma_tarihi | tarih }}</time>

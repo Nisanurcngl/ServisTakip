@@ -10,25 +10,25 @@
 {% for type in types %}{% set _ = options.append((type, type)) %}{% endfor %}
 <section class="data-card" data-record-list aria-label="Araç listesi">
     {{ toolbar(araclar | length, options, "Araç tipine göre filtrele", "Plaka, marka veya model", q, "/arac-ara") }}
-    <div class="table-scroll" role="region" aria-label="Araç kayıtları" tabindex="0">
-        <table aria-label="Araç kayıtları">
-            <thead><tr>
+    <div class="table-scroll mobile-record-table" role="region" aria-label="Araç kayıtları" tabindex="0">
+        <table role="table" aria-label="Araç kayıtları">
+            <thead role="rowgroup"><tr role="row">
                 <th scope="col">Araç</th><th scope="col">Marka / model</th><th scope="col">Araç sahibi</th>
                 <th scope="col">Firma</th><th scope="col">Kilometre</th><th scope="col"><span class="sr-only">Detay</span></th>
             </tr></thead>
-            <tbody>
+            <tbody role="rowgroup">
                 {% for row in araclar %}
                     {% set href = "/arac/" ~ row.arac_id %}
-                    <tr data-record data-group="{{ row.arac_tipi or '' }}">
-                        <td>{{ record_name("vehicle", row.plaka, row.arac_tipi, href) }}</td>
-                        <td>{{ row.marka or "" }} {{ row.model or "" }}{% if row.model_yili %}<br><small>{{ row.model_yili }}</small>{% endif %}</td>
-                        <td><a href="/musteri/{{ row.musteri_id }}">{{ row.musteri_adi }}</a></td>
-                        <td>{{ row.firma_adi or "—" }}</td>
-                        <td class="nowrap">{{ row.kilometre ~ " km" if row.kilometre is not none else "—" }}</td>
+                    <tr role="row" data-record data-group="{{ row.arac_tipi or '' }}">
+                        <td role="cell" class="mobile-record-wide">{{ record_name("vehicle", row.plaka, row.arac_tipi, href) }}</td>
+                        <td role="cell" data-mobile-label="Marka / model">{{ row.marka or "" }} {{ row.model or "" }}{% if row.model_yili %}<br><small>{{ row.model_yili }}</small>{% endif %}</td>
+                        <td role="cell" data-mobile-label="Araç sahibi"><a href="/musteri/{{ row.musteri_id }}">{{ row.musteri_adi }}</a></td>
+                        <td role="cell" data-mobile-label="Firma">{{ row.firma_adi or "—" }}</td>
+                        <td role="cell" class="nowrap" data-mobile-label="Kilometre">{{ row.kilometre ~ " km" if row.kilometre is not none else "—" }}</td>
                         {{ row_link(href, row.plaka ~ " araç kartını aç") }}
                     </tr>
                 {% else %}
-                    <tr><td colspan="6" class="empty">
+                    <tr role="row"><td role="cell" colspan="6" class="empty">
                         <p>{{ "Aramayla eşleşen araç yok." if q else "Henüz araç kaydı yok." }}</p>
                         {% if q %}{{ action("/arac-ekle?" ~ ({"plaka": q} | urlencode), "Bu plakayla araç kartı aç") }}{% endif %}
                     </td></tr>
