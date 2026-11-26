@@ -1,113 +1,78 @@
-<!doctype html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ "Servisler" if request.url.path == "/servisler" else "Genel Bakış" }} | ServisTakip</title>
-    <link rel="stylesheet" href="/static/tema.css">
-</head>
-<body class="ana-sayfa">
-    {% set servisler_sayfasi = request.url.path == "/servisler" %}
-    {% set roller = {"patron": "Patron", "muhasebe": "Muhasebe", "calisan": "Çalışan"} %}
-
-    <div class="shell page-layout">
-        {% include "sol_menu.html" %}
-
-        <main class="ana-sayfa-icerik">
-            <header class="overview-heading">
-                <h1>{{ "Servisler" if servisler_sayfasi else "Genel Bakış" }}</h1>
-
-                <div class="overview-controls">
-                    <a class="overview-button" href="/servis-ekle">+ Yeni servis aç</a>
-                    <div class="account">
-                        {% if kullanici %}
-                            <div>
-                                <strong>{{ kullanici.ad_soyad }}</strong>
-                                <small>{{ roller.get(kullanici.rol, "") }}</small>
-                            </div>
-                        {% endif %}
-                        <a class="logout" href="/cikis">Çıkış yap</a>
-                    </div>
-                </div>
-            </header>
-
-            {% if not servisler_sayfasi %}
-                <section class="hero" aria-labelledby="plaka-baslik">
-                    <div class="hero-body">
-                        <h2 id="plaka-baslik">Araç sorgula</h2>
-                        <p>Plakayla araç kartına ve servis geçmişine ulaş.</p>
-                        <form method="get" action="/arac-ara">
-                            <label for="plaka">Plaka</label>
-                            <div class="search">
-                                <input id="plaka" name="q" type="search"
-                                       placeholder="06 ABC 123" autocomplete="off" required>
-                                <button type="submit">Ara</button>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="hero-photo" aria-hidden="true"></div>
-                </section>
-            {% endif %}
-
-            <section aria-labelledby="flow-title">
-                <h2 id="flow-title" class="section-title">Servis Akışı</h2>
-                <div class="flow-board">
-                    {% for key, baslik in [
-                        ("beklemede", "Beklemede"),
-                        ("devam_eden", "Devam Eden"),
-                        ("biten", "Biten")
-                    ] %}
-                        {% set kayitlar = servis_akisi[key] %}
-                        <div class="flow-column flow-{{ key }}">
-                            <h3>{{ baslik }} <span>{{ kayitlar | length }}</span></h3>
-                            <ul class="flow-list">
-                                {% for servis in kayitlar %}
-                                    <li>
-                                        <a class="flow-card" href="/servis/{{ servis.servis_id }}">
-                                            <strong>{{ servis.plaka }}</strong>
-                                            <span>{{ servis.ariza_aciklamasi or "Arıza açıklaması girilmemiş" }}</span>
-                                            <small>
-                                                {{ servis.servise_giris_tarihi.strftime("%d.%m.%Y") }}
-                                                {% if servis.durum %} · {{ servis.durum }}{% endif %}
-                                            </small>
-                                        </a>
-                                    </li>
-                                {% else %}
-                                    <li class="flow-empty">Bu durumda servis yok.</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    {% endfor %}
-                </div>
-            </section>
-
-            {% if not servisler_sayfasi %}
-                <section aria-labelledby="actions-title">
-                    <h2 id="actions-title" class="section-title">Hızlı işlemler</h2>
-                    <div class="actions">
-                        <a class="action" href="/arac-ekle">Araç ekle</a>
-                        <a class="action" href="/musteri-ekle">Müşteri ekle</a>
-                        <a class="action" href="/islem-ekle">İşlem ekle</a>
-                    </div>
-                </section>
-
-                <section class="customer" aria-label="Müşteri işlemleri">
-                    <form method="get" action="/musteri-ara">
-                        <label for="musteri">Müşteri ara</label>
-                        <div class="search">
-                            <input id="musteri" name="q" type="search"
-                                   placeholder="Müşteri adı veya telefon" required>
-                            <button type="submit">Ara</button>
-                        </div>
-                    </form>
-                    <a href="/musteriler">Tüm müşteriler</a>
-                </section>
-            {% endif %}
-        </main>
-    </div>
-
-    {% if request.session.get("kullanici_id") and servisler_sayfasi %}
-        <a class="ana-sayfa-kisayol" href="/">Ana Sayfa</a>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import action, status, footer %}
+{% from "servis_tablosu.html" import service_table %}
+{% set page_title = "Genel bakış" %}
+{% set page_section = "genel" %}
+{% set page_group = "Çalışma alanı" %}
+{% set page_description = "Servis durumlarını, son kayıtları ve günlük işleri takip et." %}
+{% block actions %}{{ action("/servis-ekle", "Yeni servis aç") }}{% endblock %}
+{% block content %}
+<section class="metrics" aria-label="Servis özeti">
+    <a class="metric" href="/servisler?durum=acik"><small>Açık servis</small><strong>{{ (servis_akisi.progress | length) + (servis_akisi.wait | length) }}</strong></a>
+    <a class="metric" href="/servisler?durum=wait"><small>Bekleyen</small><strong>{{ servis_akisi.wait | length }}</strong></a>
+    <a class="metric" href="/servisler?durum=kapali"><small>Tamamlanan / teslim edilen</small><strong>{{ (servis_akisi.done | length) + (servis_akisi.delivered | length) }}</strong></a>
+    {% if finans_goster %}
+        <a class="metric" href="/servisler"><small>Kalan bakiye</small><strong>{{ toplam_bakiye | para }}</strong></a>
     {% endif %}
-</body>
-</html>
+</section>
+
+<div class="overview-grid">
+    <section class="data-card" aria-labelledby="recent-title">
+        <div class="panel-title"><h2 id="recent-title">Son servisler</h2><a class="text-link" href="/servisler">Tüm servisler</a></div>
+        {{ service_table(son_servisler, finans_goster, "Son servisler") }}
+        {{ footer(servisler | length) }}
+    </section>
+    <section class="data-card" aria-labelledby="activity-title">
+        <div class="panel-title"><h2 id="activity-title">Son hareketler</h2>{{ icon("clock", 18) }}</div>
+        <ul class="activity">
+            {% for row in aktiviteler %}
+                <li><a href="/servis/{{ row.servis_id }}"><strong>{{ row.aciklama or row.tur }}</strong>
+                    <small>{{ row.tur }} · {{ row.plaka }} · {{ row.tarih | tarih }}</small></a></li>
+            {% else %}
+                <li class="empty">Henüz servis veya işlem kaydı yok.</li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+
+<section class="card workspace-section quick-tools" aria-label="Hızlı aramalar">
+    <form class="list-search" action="/arac-ara" method="get">
+        <label class="search-field">{{ icon("search", 19) }}<span class="sr-only">Plaka</span><input type="search" name="q" placeholder="Plakayla araç bul" required></label>
+        <button type="submit">Ara</button>
+    </form>
+    <form class="list-search" action="/musteri-ara" method="get">
+        <label class="search-field">{{ icon("search", 19) }}<span class="sr-only">Müşteri adı veya telefon</span><input type="search" name="q" placeholder="Müşteri adı veya telefon" required></label>
+        <button type="submit">Ara</button>
+    </form>
+    <div class="quick-links">
+        {{ action("/arac-ekle", "Araç ekle") }}
+        {{ action("/musteri-ekle", "Müşteri ekle") }}
+        {{ action("/islem-ekle", "İşlem ekle") }}
+    </div>
+</section>
+
+<section class="workspace-section" aria-labelledby="flow-title">
+    <div class="panel-title"><h2 id="flow-title">Servis Akışı</h2></div>
+    <div class="flow-board">
+        {% for label, records in [
+            ("Beklemede", servis_akisi.wait),
+            ("Devam Eden", servis_akisi.progress),
+            ("Biten", servis_akisi.done + servis_akisi.delivered)
+        ] %}
+            <div class="card flow-column">
+                <h3>{{ label }} · {{ records | length }}</h3>
+                <ul class="flow-list">
+                    {% for row in records %}
+                        <li><a href="/servis/{{ row.servis_id }}">
+                            <strong>{{ row.plaka }}</strong><span>{{ row.ariza_aciklamasi or "Arıza açıklaması yok" }}</span>
+                            <small>{{ row.servise_giris_tarihi | tarih }} · {{ kayit_durumu(row.durum)[1] }}</small>
+                        </a></li>
+                    {% else %}
+                        <li><small>Bu durumda servis yok.</small></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

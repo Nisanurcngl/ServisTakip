@@ -1,204 +1,40 @@
-<!DOCTYPE html>
-<html lang="tr">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Müşteri Detayı</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f8;
-            color: #222;
-        }
-
-        .header {
-            background-color: #1f2937;
-            color: white;
-            padding: 25px 40px;
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: 35px auto;
-            padding: 0 20px;
-        }
-
-        .card {
-            background-color: white;
-            border-radius: 12px;
-            padding: 25px;
-            margin-bottom: 25px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-        }
-
-        .customer-info {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-        }
-
-        .info-item {
-            padding: 12px;
-            background-color: #f9fafb;
-            border-radius: 8px;
-        }
-
-        .label {
-            font-size: 13px;
-            color: #666;
-            margin-bottom: 5px;
-        }
-
-        .value {
-            font-weight: bold;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th,
-        td {
-            padding: 13px;
-            text-align: left;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        th {
-            background-color: #f9fafb;
-        }
-
-        .button {
-            display: inline-block;
-            padding: 10px 16px;
-            background-color: #2563eb;
-            color: white;
-            text-decoration: none;
-            border-radius: 8px;
-        }
-
-        .empty {
-            color: #666;
-        }
-    </style>
-<link rel="stylesheet" href="/static/tema.css"></head>
-
-<body>
-
-    <div class="header">
-        <h1>Servis Takip Sistemi</h1>
-        <p>Müşteri Detayı</p>
-    </div>
-
-    <div class="container">
-
-        <div class="card">
-
-            <h2>{{ musteri.musteri_adi }}</h2>
-
-            <div class="customer-info">
-
-                <div class="info-item">
-                    <div class="label">Telefon</div>
-                    <div class="value">{{ musteri.telefon }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">E-posta</div>
-                    <div class="value">{{ musteri.eposta }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Adres</div>
-                    <div class="value">{{ musteri.adres }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Vergi No</div>
-                    <div class="value">{{ musteri.vergi_no }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Müşteri Tipi</div>
-                    <div class="value">{{ musteri.musteri_tipi }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Kayıt Tarihi</div>
-                    <div class="value">{{ musteri.kayit_tarihi }}</div>
-                </div>
-
-            </div>
-
-        </div>
-
-        <div class="card">
-
-            <h2>Müşterinin Araçları</h2>
-
-            {% if araclar %}
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Plaka</th>
-                        <th>Araç Tipi</th>
-                        <th>Marka</th>
-                        <th>Model</th>
-                        <th>Model Yılı</th>
-                        <th>Kilometre</th>
-                    </tr>
-                </thead>
-
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import info, record_name, row_link, footer %}
+{% set page_title = musteri.musteri_adi %}
+{% set page_section = "musteriler" %}
+{% set page_description = "Müşteri bilgileri ve kayıtlı araçları." %}
+{% set back_url = "/musteriler" %}
+{% set back_label = "Müşterilere dön" %}
+{% block content %}
+<section class="card">
+    <h2>Müşteri bilgileri</h2>
+    <dl class="customer-info">
+        {{ info("Telefon", musteri.telefon) }}{{ info("E-posta", musteri.eposta) }}
+        {{ info("Adres", musteri.adres) }}{{ info("Vergi no", musteri.vergi_no) }}
+        {{ info("Müşteri tipi", musteri.musteri_tipi) }}{{ info("Kayıt tarihi", musteri.kayit_tarihi | tarih) }}
+    </dl>
+</section>
+<section class="data-card workspace-section">
+    <div class="panel-title"><h2>Müşterinin araçları</h2></div>
+    {% if araclar %}
+        <div class="table-scroll" role="region" aria-label="Müşterinin araçları" tabindex="0">
+            <table aria-label="Müşterinin araçları">
+                <thead><tr><th scope="col">Plaka</th><th scope="col">Marka / model</th><th scope="col">Model yılı</th>
+                    <th scope="col">Kilometre</th><th scope="col"><span class="sr-only">Detay</span></th></tr></thead>
                 <tbody>
-
-                    {% for arac in araclar %}
-
-                    <tr>
-                        <td>
-    <a href="/arac/{{ arac.arac_id }}">
-        {{ arac.plaka }}
-    </a>
-</td>
-                        <td>{{ arac.arac_tipi }}</td>
-                        <td>{{ arac.marka }}</td>
-                        <td>{{ arac.model }}</td>
-                        <td>{{ arac.model_yili }}</td>
-                        <td>{{ arac.kilometre }}</td>
-                    </tr>
-
+                    {% for row in araclar %}
+                        {% set href = "/arac/" ~ row.arac_id %}
+                        <tr>
+                            <td>{{ record_name("vehicle", row.plaka, row.arac_tipi, href) }}</td>
+                            <td>{{ row.marka or "" }} {{ row.model or "" }}</td><td>{{ row.model_yili or "—" }}</td>
+                            <td>{{ row.kilometre if row.kilometre is not none else "—" }}</td>
+                            {{ row_link(href, "Araç kartını aç") }}
+                        </tr>
                     {% endfor %}
-
                 </tbody>
-
             </table>
-
-            {% else %}
-
-            <p class="empty">
-                Bu müşteriye kayıtlı araç bulunmuyor.
-            </p>
-
-            {% endif %}
-
         </div>
-
-        <a class="button" href="/musteriler">
-            ← Müşteri Listesine Dön
-        </a>
-
-    </div>
-
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-
-</html>
+    {% else %}<p class="empty">Bu müşteriye kayıtlı araç yok.</p>{% endif %}
+    {{ footer(araclar | length) }}
+</section>
+{% endblock %}

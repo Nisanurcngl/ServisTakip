@@ -1,271 +1,46 @@
-<!DOCTYPE html>
-<html lang="tr">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Araç Detayı</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f8;
-            color: #222;
-        }
-
-        .header {
-            background-color: #1f2937;
-            color: white;
-            padding: 25px 40px;
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: 35px auto;
-            padding: 0 20px;
-        }
-
-        .card {
-            background-color: white;
-            border-radius: 12px;
-            padding: 25px;
-            margin-bottom: 25px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-        }
-
-        .vehicle-info {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-        }
-
-        .info-item {
-            padding: 12px;
-            background-color: #f9fafb;
-            border-radius: 8px;
-        }
-
-        .label {
-            font-size: 13px;
-            color: #666;
-            margin-bottom: 5px;
-        }
-
-        .value {
-            font-weight: bold;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th,
-        td {
-            padding: 13px;
-            text-align: left;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        th {
-            background-color: #f9fafb;
-        }
-
-        .button {
-            display: inline-block;
-            padding: 10px 16px;
-            background-color: #2563eb;
-            color: white;
-            text-decoration: none;
-            border-radius: 8px;
-        }
-
-        .customer-link {
-            color: #2563eb;
-            text-decoration: none;
-        }
-
-        .empty {
-            color: #666;
-        }
-    </style>
-<link rel="stylesheet" href="/static/tema.css"></head>
-
-<body>
-
-    <div class="header">
-        <h1>Servis Takip Sistemi</h1>
-        <p>Araç Detayı</p>
-    </div>
-
-    <div class="container">
-
-        <!-- ARAÇ BİLGİLERİ -->
-
-        <div class="card">
-
-            <h2>{{ arac.plaka }}</h2>
-
-            <div class="vehicle-info">
-            <div class="info-item">
-    <div class="label">Araç kaydını açan</div>
-    <div class="value">{{ arac.kaydeden_adi or "Bilinmiyor" }}</div>
-</div>    
-                {% if arac.firma_adi %}
-    <div class="info-item">
-        <div class="label">Bağlı Olduğu Firma</div>
-        <div class="value">{{ arac.firma_adi }}</div>
-    </div>
-{% endif %}
-
-                <div class="info-item">
-                    <div class="label">Araç Tipi</div>
-                    <div class="value">{{ arac.arac_tipi }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Marka</div>
-                    <div class="value">{{ arac.marka }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Model</div>
-                    <div class="value">{{ arac.model }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Model Yılı</div>
-                    <div class="value">{{ arac.model_yili }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Şasi No</div>
-                    <div class="value">{{ arac.sasi_no }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Kilometre</div>
-                    <div class="value">{{ arac.kilometre }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Kayıt Tarihi</div>
-                    <div class="value">{{ arac.kayit_tarihi }}</div>
-                </div>
-
-                <div class="info-item">
-                    <div class="label">Müşteri</div>
-
-                    <div class="value">
-                        <a
-                            class="customer-link"
-                            href="/musteri/{{ arac.musteri_id }}"
-                        >
-                            {{ arac.musteri_adi }}
-                        </a>
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- SERVİSLER -->
-
-        <div class="card">
-
-            <h2>Araca Ait Servisler</h2>
-
-            {% if servisler %}
-
-            <table>
-
-                <thead>
-
-                    <tr>
-                        <th>Servis ID</th>
-                        <th>Giriş Tarihi</th>
-                        <th>Arıza Açıklaması</th>
-                        <th>Kilometre</th>
-                        <th>Durum</th>
-                        {% if request.state.finans_yetkisi %}
-    <th>Tahmini Tutar</th>
-    <th>Gerçekleşen Tutar</th>
-{% endif %}
-                    </tr>
-
-                </thead>
-
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import info, status, record_name, row_link, footer %}
+{% set page_title = arac.plaka %}
+{% set page_section = "araclar" %}
+{% set page_description = [arac.marka, arac.model] | reject("none") | join(" ") %}
+{% set back_url = "/arac-ara" %}
+{% set back_label = "Araçlara dön" %}
+{% block content %}
+<section class="card">
+    <h2>Araç bilgileri</h2>
+    <dl class="vehicle-info">
+        <div class="info-item"><dt class="label">Araç sahibi</dt><dd><a href="/musteri/{{ arac.musteri_id }}">{{ arac.musteri_adi }}</a></dd></div>
+        {% if arac.firma_adi %}{{ info("Bağlı olduğu firma", arac.firma_adi) }}{% endif %}
+        {% if arac.kaydeden_adi %}{{ info("Kaydı açan", arac.kaydeden_adi) }}{% endif %}
+        {{ info("Araç tipi", arac.arac_tipi) }}{{ info("Marka", arac.marka) }}{{ info("Model", arac.model) }}
+        {{ info("Model yılı", arac.model_yili) }}{{ info("Şasi no", arac.sasi_no) }}
+        {{ info("Kilometre", arac.kilometre) }}{{ info("Kayıt tarihi", arac.kayit_tarihi | tarih) }}
+    </dl>
+</section>
+<section class="data-card workspace-section">
+    <div class="panel-title"><h2>Servis geçmişi</h2></div>
+    {% if servisler %}
+        <div class="table-scroll" role="region" aria-label="Servis geçmişi" tabindex="0">
+            <table aria-label="Servis geçmişi">
+                <thead><tr>
+                    <th scope="col">Servis</th><th scope="col">Giriş tarihi</th><th scope="col">Kilometre</th><th scope="col">Durum</th>
+                    {% if request.state.finans_yetkisi %}<th scope="col" class="amount">Tahmini tutar</th><th scope="col" class="amount">Gerçekleşen tutar</th>{% endif %}
+                    <th scope="col"><span class="sr-only">Detay</span></th>
+                </tr></thead>
                 <tbody>
-
-                    {% for servis in servisler %}
-
-                    <tr>
-
-                        <td>
-    <a href="/servis/{{ servis.servis_id }}">
-        Servis #{{ servis.servis_id }}
-    </a>
-</td>>
-
-                        <td>
-                            {{ servis.servise_giris_tarihi }}
-                        </td>
-
-                        <td>
-                            {{ servis.ariza_aciklamasi }}
-                        </td>
-
-                        <td>
-                            {{ servis.kilometre }}
-                        </td>
-
-                        <td>
-                            {{ servis.durum }}
-                        </td>
-
-                        <td>
-                            {{ servis.tahmini_tutar }}
-                        </td>
-
-                        {% if request.state.finans_yetkisi %}
-    <td>{{ servis.tahmini_tutar }}</td>
-    <td>{{ servis.gerceklesen_tutar }}</td>
-{% endif %}
-
-                    </tr>
-
+                    {% for row in servisler %}
+                        {% set href = "/servis/" ~ row.servis_id %}
+                        <tr>
+                            <td>{{ record_name("service", row.ariza_aciklamasi or "Servis", "#" ~ row.servis_id, href) }}</td>
+                            <td class="nowrap">{{ row.servise_giris_tarihi | tarih }}</td><td>{{ row.kilometre if row.kilometre is not none else "—" }}</td><td>{{ status(row.durum) }}</td>
+                            {% if request.state.finans_yetkisi %}<td class="amount">{{ row.tahmini_tutar | para }}</td><td class="amount">{{ row.gerceklesen_tutar | para }}</td>{% endif %}
+                            {{ row_link(href, "Servis detayını aç") }}
+                        </tr>
                     {% endfor %}
-
                 </tbody>
-
             </table>
-
-            {% else %}
-
-            <p class="empty">
-                Bu araca ait kayıtlı servis bulunmuyor.
-            </p>
-
-            {% endif %}
-
         </div>
-
-
-        <a class="button" href="/musteri/{{ arac.musteri_id }}">
-            ← Müşteri Detayına Dön
-        </a>
-
-    </div>
-
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-
-</html>
+    {% else %}<p class="empty">Bu araca ait servis kaydı yok.</p>{% endif %}
+    {{ footer(servisler | length) }}
+</section>
+{% endblock %}

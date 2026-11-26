@@ -1,0 +1,35 @@
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import action, toolbar, footer, record_name, row_link, status, empty_row %}
+{% set page_title = "İşlemler" %}
+{% set page_section = "islemler" %}
+{% set page_description = "Yapılan işleri, durumlarını ve işi kimin yaptığını gör." %}
+{% block actions %}{{ action("/islem-ekle", "Yeni işlem ekle") }}{% endblock %}
+{% block content %}
+<section class="data-card" data-record-list aria-label="İşlem listesi">
+    {{ toolbar(islemler | length, durumlar.items(), "İşlem durumuna göre filtrele", "İşlem, plaka veya usta ara") }}
+    <div class="table-scroll" role="region" aria-label="İşlem kayıtları" tabindex="0">
+        <table aria-label="İşlem kayıtları">
+            <thead><tr>
+                <th scope="col">İşlem</th><th scope="col">İşi yapan</th><th scope="col">Kaydı açan</th>
+                <th scope="col">Başlangıç</th><th scope="col">Bitiş</th><th scope="col">Durum</th>
+                <th scope="col"><span class="sr-only">Detay</span></th>
+            </tr></thead>
+            <tbody>
+                {% for row in islemler %}
+                    {% set code, _ = kayit_durumu(row.durum) %}
+                    {% set href = "/servis/" ~ row.servis_id %}
+                    <tr data-record data-group="{{ code }}">
+                        <td>{{ record_name("tasks", row.islem_aciklamasi, row.plaka ~ " · Servis #" ~ row.servis_id, href) }}</td>
+                        <td>{{ row.usta_adi or "—" }}</td><td>{{ row.kaydeden_adi or "—" }}</td>
+                        <td class="nowrap">{{ row.baslangic_tarihi | tarih }}</td>
+                        <td class="nowrap">{{ row.bitis_tarihi | tarih }}</td><td>{{ status(row.durum) }}</td>
+                        {{ row_link(href, "İşlemin servis kaydına git") }}
+                    </tr>
+                {% else %}<tr><td colspan="7" class="empty">Henüz işlem kaydı yok.</td></tr>{% endfor %}
+                {% if islemler %}{{ empty_row(7, "Filtreye uyan işlem kaydı yok.") }}{% endif %}
+            </tbody>
+        </table>
+    </div>
+    {{ footer(islemler | length) }}
+</section>
+{% endblock %}

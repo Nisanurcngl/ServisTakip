@@ -8,7 +8,7 @@ from pwdlib import PasswordHash
 from database import engine
 import os
 from decimal import Decimal
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -20,16 +20,16 @@ password_hash = PasswordHash.recommended()
 
 app = FastAPI()
 
-def aktif_kullanici_rolu(kullanici_id: int):
+def aktif_kullanici(kullanici_id: int):
     with engine.connect() as connection:
         return connection.execute(
             text("""
-                SELECT rol
+                SELECT rol, ad_soyad
                 FROM dbo.KULLANICI
                 WHERE kullanici_id = :kullanici_id AND aktif = 1
             """),
             {"kullanici_id": kullanici_id},
-        ).scalar_one_or_none()
+        ).mappings().one_or_none()
 
 
 @app.middleware("http")
@@ -44,15 +44,20 @@ async def giris_kontrol(request: Request, call_next):
         hedef = "/kapak" if yol == "/" else "/giris"
         return RedirectResponse(url=hedef, status_code=303)
 
-    rol = await run_in_threadpool(aktif_kullanici_rolu, kullanici_id)
+    kullanici = await run_in_threadpool(aktif_kullanici, kullanici_id)
+    rol = kullanici["rol"] if kullanici else None
     if rol not in {"patron", "muhasebe", "calisan"}:
         request.session.clear()
         return RedirectResponse(url="/giris", status_code=303)
 
+    request.state.kullanici = kullanici
     request.state.rol = rol
     request.state.finans_yetkisi = rol in {"patron", "muhasebe"}
 
-    if (yol == "/odeme-ekle" or yol.startswith("/odeme/")) and not request.state.finans_yetkisi:
+    if (
+        (yol in {"/odemeler", "/odeme-ekle"} or yol.startswith("/odeme/"))
+        and not request.state.finans_yetkisi
+    ):
         return JSONResponse(
             {"detail": "Bu işlem için finans yetkisi gerekiyor."},
             status_code=403,
@@ -75,17 +80,83 @@ app.mount(
     name="static"
 )
 
-templates = Jinja2Templates(directory=project_directory / "templates")
+ROLLER = {"patron": "Patron", "muhasebe": "Muhasebe", "calisan": "Çalışan"}
+DURUMLAR = {
+    "progress": "İşlemde",
+    "wait": "Bekliyor",
+    "done": "Tamamlandı",
+    "delivered": "Teslim edildi",
+}
+DURUM_KODLARI = {
+    "işlemde": "progress", "islemde": "progress", "devam ediyor": "progress",
+    "devam eden": "progress", "beklemede": "wait", "bekliyor": "wait",
+    "tamamlandı": "done", "tamamlandi": "done", "bitti": "done", "biten": "done",
+    "teslim edildi": "delivered",
+}
+AYLAR = ("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara")
+SON_SERVIS_ADEDI = 6
 
+
+def kayit_durumu(deger):
+    anahtar = (deger or "").strip().casefold().replace("\u0307", "")
+    kod = DURUM_KODLARI.get(anahtar, "wait")
+    return kod, DURUMLAR[kod] if anahtar in DURUM_KODLARI or not anahtar else deger
+
+
+def tarih_goster(deger):
+    if not deger:
+        return "—"
+    return f"{deger.day:02d} {AYLAR[deger.month - 1]} {deger.year}"
+
+
+def para_goster(deger):
+    if deger is None:
+        return "—"
+    tutar = f"{deger:,.2f}".translate(str.maketrans(",.", ".,"))
+    return f"₺{tutar}"
+
+
+def calisma_alani_baglam(request: Request):
+    rol = getattr(request.state, "rol", None)
+    if not rol:
+        return {}
+
+    tablolar = {
+        "servisler": "SERVIS", "musteriler": "MUSTERI", "araclar": "ARAC",
+        "islemler": "ISLEM",
+    }
+    if request.state.finans_yetkisi:
+        tablolar["odemeler"] = "ODEME"
+    if rol == "patron":
+        tablolar["yetkiler"] = "KULLANICI"
+
+    # Tablo ve sütun adları işlev içindeki sabitlerden gelir.
+    sql = ", ".join(
+        f"(SELECT COUNT_BIG(*) FROM dbo.{tablo}) AS {ad}" for ad, tablo in tablolar.items()
+    )
+    with engine.connect() as connection:
+        sayilar = dict(connection.execute(text(f"SELECT {sql}")).mappings().one())
+
+    sayilar["genel"] = min(sayilar["servisler"], SON_SERVIS_ADEDI)
+    return {
+        "menu_sayilari": sayilar,
+        "calisma_tarihi": datetime.now(timezone(timedelta(hours=3))).date(),
+    }
+
+
+templates = Jinja2Templates(
+    directory=project_directory / "templates",
+    context_processors=[calisma_alani_baglam],
+)
+templates.env.globals.update(kayit_durumu=kayit_durumu, durumlar=DURUMLAR, roller=ROLLER)
+templates.env.filters.update(tarih=tarih_goster, para=para_goster)
 
 
 @app.get("/servisler", response_class=HTMLResponse)
 @app.get("/", response_class=HTMLResponse)
 def ana_sayfa(request: Request):
-    kullanici_id = request.session["kullanici_id"]
     servisler_sayfasi = request.url.path == "/servisler"
-    finans_goster = servisler_sayfasi and request.state.finans_yetkisi
-
+    finans_goster = request.state.finans_yetkisi
     finans_sutunu = ""
     odeme_baglantisi = ""
 
@@ -107,16 +178,7 @@ def ana_sayfa(request: Request):
         """
 
     with engine.connect() as connection:
-        kullanici = connection.execute(
-            text("""
-                SELECT ad_soyad, rol
-                FROM dbo.KULLANICI
-                WHERE kullanici_id = :kullanici_id;
-            """),
-            {"kullanici_id": kullanici_id},
-        ).mappings().first()
-
-        kayitlar = connection.execute(
+        servisler = connection.execute(
             text(f"""
                 SELECT s.servis_id, s.servise_giris_tarihi,
                        s.ariza_aciklamasi, s.durum,
@@ -126,39 +188,52 @@ def ana_sayfa(request: Request):
                 JOIN dbo.ARAC AS a ON a.arac_id = s.arac_id
                 JOIN dbo.MUSTERI AS m ON m.musteri_id = a.musteri_id
                 {odeme_baglantisi}
-                ORDER BY s.servise_giris_tarihi DESC, s.servis_id DESC;
+                ORDER BY s.servise_giris_tarihi DESC, s.servis_id DESC
             """)
         ).mappings().all()
 
-    servisler = []
-    servis_akisi = {"beklemede": [], "devam_eden": [], "biten": []}
-
-    for kayit in kayitlar:
-        servis = dict(kayit)
-        durum = (servis["durum"] or "").strip().casefold().replace("\u0307", "")
-
-        if durum in {"tamamlandı", "tamamlandi", "teslim edildi", "bitti", "biten"}:
-            grup = "biten"
-        elif durum in {"devam ediyor", "devam eden", "işlemde", "islemde"}:
-            grup = "devam_eden"
+        if servisler_sayfasi:
+            baglam = {"servisler": servisler, "finans_goster": finans_goster}
         else:
-            grup = "beklemede"
+            aktiviteler = connection.execute(
+                text("""
+                    SELECT TOP (6) aktivite.tur, aktivite.aciklama, aktivite.tarih,
+                                   a.plaka, s.servis_id
+                    FROM (
+                        SELECT servis_id, servis_id AS kayit_id, N'Servis' AS tur,
+                               ariza_aciklamasi AS aciklama, servise_giris_tarihi AS tarih
+                        FROM dbo.SERVIS
+                        UNION ALL
+                        SELECT servis_id, islem_id, N'İşlem', islem_aciklamasi, baslangic_tarihi
+                        FROM dbo.ISLEM
+                    ) AS aktivite
+                    JOIN dbo.SERVIS AS s ON s.servis_id = aktivite.servis_id
+                    JOIN dbo.ARAC AS a ON a.arac_id = s.arac_id
+                    ORDER BY aktivite.tarih DESC, aktivite.kayit_id DESC, aktivite.tur
+                """)
+            ).mappings().all()
 
-        servis["grup"] = grup
-        servisler.append(servis)
-        servis_akisi[grup].append(servis)
+    if servisler_sayfasi:
+        return templates.TemplateResponse(request, "servisler.html", baglam)
 
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={
-            "kullanici": kullanici,
-            "servisler_sayfasi": servisler_sayfasi,
-            "finans_goster": finans_goster,
-            "servisler": servisler,
-            "servis_akisi": servis_akisi,
-        },
-    )
+    servis_akisi = {kod: [] for kod in DURUMLAR}
+    for servis in servisler:
+        kod, _ = kayit_durumu(servis["durum"])
+        servis_akisi[kod].append(servis)
+
+    baglam = {
+        "finans_goster": finans_goster,
+        "servisler": servisler,
+        "son_servisler": servisler[:SON_SERVIS_ADEDI],
+        "servis_akisi": servis_akisi,
+        "aktiviteler": aktiviteler,
+    }
+    if finans_goster:
+        baglam["toplam_bakiye"] = sum(
+            (servis["kalan_bakiye"] or Decimal(0) for servis in servisler), Decimal(0)
+        )
+    return templates.TemplateResponse(request, "index.html", baglam)
+
 
 @app.get("/kapak")
 async def kapak(request: Request):
@@ -323,34 +398,27 @@ def arac_detay(request: Request, arac_id: int):
         }
     )
 
-@app.get("/musteriler")
-def musterileri_listele(request: Request):
-
-    sql = text("""
-        SELECT
-            musteri_id,
-            musteri_adi,
-            telefon,
-            eposta,
-            adres,
-            vergi_no,
-            musteri_tipi,
-            kayit_tarihi
-        FROM dbo.MUSTERI
-        ORDER BY musteri_id DESC;
-    """)
-
+@app.get("/musteri-ara", response_class=HTMLResponse)
+@app.get("/musteriler", response_class=HTMLResponse)
+def musterileri_listele(request: Request, q: str = ""):
+    q = q.strip()
     with engine.connect() as connection:
-        result = connection.execute(sql)
-        musteriler = result.mappings().all()
+        musteriler = connection.execute(
+            text("""
+                SELECT musteri_id, musteri_adi, telefon, eposta, adres,
+                       vergi_no, musteri_tipi, kayit_tarihi
+                FROM dbo.MUSTERI
+                WHERE :arama_bos = 1 OR musteri_adi LIKE :arama OR telefon LIKE :arama
+                ORDER BY musteri_id DESC
+            """),
+            {"arama_bos": int(not q), "arama": f"%{q}%"},
+        ).mappings().all()
 
     return templates.TemplateResponse(
-        request=request,
-        name="musteriler.html",
-        context={
-            "musteriler": musteriler
-        }
+        request=request, name="musteriler.html", context={"musteriler": musteriler, "q": q}
     )
+
+
 @app.get("/musteri/{musteri_id}", response_class=HTMLResponse)
 def musteri_detay(request: Request, musteri_id: int):
 
@@ -418,13 +486,17 @@ def musteri_detay(request: Request, musteri_id: int):
 @app.post("/musteriler")
 def musteri_ekle(
     request: Request,
-    musteri_adi: str = Form(...),
-    telefon: str = Form(...),
-    eposta: str = Form(...),
-    adres: str = Form(...),
-    vergi_no: str = Form(...),
-    musteri_tipi: str = Form(...)
+    musteri_adi: str = Form(..., max_length=100),
+    telefon: str = Form(""),
+    eposta: str = Form(""),
+    adres: str = Form(""),
+    vergi_no: str = Form(""),
+    musteri_tipi: str = Form("")
 ):
+
+    musteri_adi = musteri_adi.strip()
+    if not musteri_adi:
+        raise HTTPException(status_code=422, detail="Müşteri adını girin.")
 
     sql = text("""
         INSERT INTO dbo.MUSTERI
@@ -455,23 +527,23 @@ def musteri_ekle(
             sql,
             {
                 "musteri_adi": musteri_adi,
-                "telefon": telefon,
-                "eposta": eposta,
-                "adres": adres,
-                "vergi_no": vergi_no,
-                "musteri_tipi": musteri_tipi,
+                "telefon": telefon.strip() or None,
+                "eposta": eposta.strip() or None,
+                "adres": adres.strip() or None,
+                "vergi_no": vergi_no.strip() or None,
+                "musteri_tipi": musteri_tipi.strip() or None,
             }
         )
 
         musteri_id = result.scalar_one()
 
     return templates.TemplateResponse(
-    request=request,
-    name="musteri_ekle.html",
-    context={
-        "mesaj": f"Müşteri başarıyla eklendi. Müşteri ID: {musteri_id}"
-    }
-)
+        request=request,
+        name="musteri_ekle.html",
+        context={"mesaj": "Müşteri kaydedildi.", "musteri_id": musteri_id},
+    )
+
+
 @app.get("/arac-ekle")
 def arac_ekle_sayfasi(request: Request, plaka: str = ""):
     with engine.connect() as connection:
@@ -666,8 +738,8 @@ def servis_ekle(
         request=request,
         name="servis_ekle.html",
         context={
-            "mesaj": f"Servis başarıyla oluşturuldu. Servis ID: {servis_id}",
-            "araclar": []
+            "mesaj": "Servis başarıyla oluşturuldu.",
+            "yeni_servis_id": servis_id
         }
     )
 
@@ -684,7 +756,7 @@ def islem_ekle_sayfasi(
             a.plaka,
             a.marka,
             a.model,
-            s.planlanan_isler,
+            s.planlanan_isler, s.ariza_aciklamasi,
             s.durum
         FROM dbo.SERVIS AS s
         JOIN dbo.ARAC AS a
@@ -1043,11 +1115,12 @@ def servis_duzenle(
                     ariza_aciklamasi = :ariza_aciklamasi,
                     kilometre = :kilometre,
                     durum = :durum,
-                                        tahmini_tutar = CASE WHEN :tahmini_gonderildi = 1
+                    tahmini_tutar = CASE WHEN :tahmini_gonderildi = 1
                         THEN :tahmini_tutar ELSE tahmini_tutar END,
                     gerceklesen_tutar = CASE WHEN :gerceklesen_gonderildi = 1
                         THEN :gerceklesen_tutar ELSE gerceklesen_tutar END,
-                                        servis_notlari = :servis_notlari,
+                    teslim_tarihi = :teslim_tarihi,
+                    servis_notlari = :servis_notlari,
                     planlanan_isler = :planlanan_isler
                 WHERE servis_id = :servis_id
             """),
@@ -1079,38 +1152,6 @@ def servis_duzenle(
     )
 
 
-@app.get("/musteri-ara", response_class=HTMLResponse)
-def musteri_ara(request: Request, q: str = ""):
-
-    sql = text("""
-        SELECT
-            musteri_id,
-            musteri_adi,
-            telefon,
-            eposta,
-            musteri_tipi
-        FROM dbo.MUSTERI
-        WHERE musteri_adi LIKE :arama
-           OR telefon LIKE :arama
-        ORDER BY musteri_adi;
-    """)
-
-    with engine.connect() as connection:
-        result = connection.execute(
-            sql,
-            {"arama": f"%{q}%"}
-        )
-
-        musteriler = result.mappings().all()
-
-    return templates.TemplateResponse(
-        request=request,
-        name="musteri_ara.html",
-        context={
-            "musteriler": musteriler,
-            "q": q
-        }
-    )
 @app.get("/arac-ara", response_class=HTMLResponse)
 def arac_ara(request: Request, q: str = ""):
     q = q.strip()
@@ -1121,7 +1162,7 @@ def arac_ara(request: Request, q: str = ""):
             text("""
                 SELECT
                     a.arac_id, a.plaka, a.arac_tipi, a.marka,
-                    a.model, a.model_yili, a.kilometre,
+                    a.model, a.model_yili, a.kilometre, a.firma_adi,
                     m.musteri_id, m.musteri_adi,
                     CASE
                         WHEN REPLACE(a.plaka, N' ', N'')
@@ -1276,24 +1317,26 @@ def islem_sil(islem_id: int, request: Request):
 
 
 @app.get("/odeme-ekle", response_class=HTMLResponse)
-def odeme_ekle_sayfasi(request: Request, servis_id: int):
+def odeme_ekle_sayfasi(request: Request, servis_id: int | None = None):
     with engine.connect() as connection:
-        servis_sql = text("""
-            SELECT servis_id
-            FROM dbo.SERVIS
-            WHERE servis_id = :servis_id
-        """)
-        servis = connection.execute(
-            servis_sql, {"servis_id": servis_id}
-        ).first()
+        servisler = connection.execute(
+            text("""
+                SELECT s.servis_id, a.plaka, s.ariza_aciklamasi
+                FROM dbo.SERVIS AS s
+                JOIN dbo.ARAC AS a ON a.arac_id = s.arac_id
+                WHERE :servis_id IS NULL OR s.servis_id = :servis_id
+                ORDER BY s.servis_id DESC
+            """),
+            {"servis_id": servis_id},
+        ).mappings().all()
 
-    if not servis:
+    if servis_id is not None and not servisler:
         raise HTTPException(status_code=404, detail="Servis bulunamadı.")
 
     return templates.TemplateResponse(
         request=request,
         name="odeme_ekle.html",
-        context={"servis_id": servis_id}
+        context={"servis_id": servis_id, "servisler": servisler},
     )
 
 
@@ -1479,3 +1522,53 @@ def mudahale_ekle(
     return RedirectResponse(url=f"/servis/{servis_id}", status_code=303)
 
 
+
+
+@app.get("/islemler", response_class=HTMLResponse)
+def islemleri_listele(request: Request):
+    with engine.connect() as connection:
+        islemler = connection.execute(
+            text("""
+                SELECT i.islem_id, i.servis_id, i.islem_aciklamasi, i.durum,
+                       i.baslangic_tarihi, i.bitis_tarihi, a.plaka,
+                       usta.ad_soyad AS usta_adi, kaydeden.ad_soyad AS kaydeden_adi
+                FROM dbo.ISLEM AS i
+                JOIN dbo.SERVIS AS s ON s.servis_id = i.servis_id
+                JOIN dbo.ARAC AS a ON a.arac_id = s.arac_id
+                LEFT JOIN dbo.KULLANICI AS usta ON usta.kullanici_id = i.calisan_id
+                LEFT JOIN dbo.KULLANICI AS kaydeden ON kaydeden.kullanici_id = i.kaydeden_kullanici_id
+                ORDER BY i.baslangic_tarihi DESC, i.islem_id DESC
+            """)
+        ).mappings().all()
+
+    return templates.TemplateResponse(request, "islemler.html", {"islemler": islemler})
+
+
+@app.get("/odemeler", response_class=HTMLResponse)
+def odemeleri_listele(request: Request):
+    with engine.connect() as connection:
+        odemeler = connection.execute(
+            text("""
+                SELECT o.odeme_id, o.servis_id, o.odeme_tarihi, o.tutar, o.odeme_yontemi,
+                       o.aciklama, a.plaka, m.musteri_adi
+                FROM dbo.ODEME AS o
+                JOIN dbo.SERVIS AS s ON s.servis_id = o.servis_id
+                JOIN dbo.ARAC AS a ON a.arac_id = s.arac_id
+                JOIN dbo.MUSTERI AS m ON m.musteri_id = a.musteri_id
+                ORDER BY o.odeme_tarihi DESC, o.odeme_id DESC
+            """)
+        ).mappings().all()
+    return templates.TemplateResponse(request, "odemeler.html", {"odemeler": odemeler})
+
+
+@app.get("/kullanici-yetkileri", response_class=HTMLResponse, dependencies=[Depends(patron_kontrol)])
+def kullanici_yetkileri(request: Request):
+    with engine.connect() as connection:
+        kullanicilar = connection.execute(
+            text("""
+                SELECT kullanici_id, kullanici_adi, ad_soyad, rol, aktif, olusturma_tarihi
+                FROM dbo.KULLANICI
+                ORDER BY ad_soyad, kullanici_id
+            """)
+        ).mappings().all()
+    return templates.TemplateResponse(request, "kullanici_yetkileri.html", {"kullanicilar": kullanicilar})

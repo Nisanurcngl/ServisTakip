@@ -1,43 +1,34 @@
-
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <title>Yeni Ödeme Ekle</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/tema.css"></head>
-<body>
-    <h1>Yeni Ödeme / Tahsilat Kaydı</h1>
-
-    <form action="/odeme-ekle" method="post">
-        <input type="hidden" name="servis_id" value="{{ servis_id }}">
-
-        <label>Ödeme Tarihi:</label>
-        <input type="date" name="odeme_tarihi" required>
-        <br><br>
-
-        <label>Tutar (TL):</label>
-        <input type="number" name="tutar" min="0.01" step="0.01" required>
-        <br><br>
-
-        <label>Ödeme Yöntemi:</label>
-        <select name="odeme_yontemi" required>
-            <option value="">Seçiniz</option>
-            <option value="Nakit">Nakit</option>
-            <option value="Havale/EFT">Havale/EFT</option>
-            <option value="Kredi Kartı">Kredi Kartı</option>
-        </select>
-        <br><br>
-
-        <label>Açıklama:</label>
-        <textarea name="aciklama"></textarea>
-        <br><br>
-
-        <button type="submit">Ödemeyi Kaydet</button>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import payment_methods %}
+{% set page_title = "Yeni ödeme" %}
+{% set page_section = "odemeler" %}
+{% set page_group = "Finans" %}
+{% set page_description = "Servise ait tahsilat kaydını oluştur." %}
+{% set back_url = "/servis/" ~ servis_id if servis_id else "/odemeler" %}
+{% set back_label = "Servis detayına dön" if servis_id else "Ödemelere dön" %}
+{% block content %}
+{% if servisler %}
+    <form class="form-card" action="/odeme-ekle" method="post">
+        <div class="form-fields">
+            {% if servis_id %}
+                <input type="hidden" name="servis_id" value="{{ servis_id }}">
+                <p class="full-width">{{ servisler[0].plaka }} · Servis #{{ servis_id }}</p>
+            {% else %}
+                <label class="full-width">Servis
+                    <select name="servis_id" required>
+                        <option value="">Servis seçin</option>
+                        {% for row in servisler %}<option value="{{ row.servis_id }}">{{ row.plaka }} · #{{ row.servis_id }} · {{ row.ariza_aciklamasi or "Servis" }}</option>{% endfor %}
+                    </select>
+                </label>
+            {% endif %}
+            <label>Ödeme tarihi<input type="date" name="odeme_tarihi" required></label>
+            <label>Tutar (TL)<input type="number" name="tutar" min="0.01" step="0.01" required></label>
+            <label>Ödeme yöntemi<select name="odeme_yontemi" required>{{ payment_methods() }}</select></label>
+            <label class="full-width">Açıklama<textarea name="aciklama"></textarea></label>
+        </div>
+        <button type="submit">Ödemeyi kaydet</button>
     </form>
-
-    <p>
-        <a href="/servis/{{ servis_id }}">Servis Detayına Dön</a>
-    </p>
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-</html>
+{% else %}
+    <p class="card">Ödeme kaydı için önce <a href="/servis-ekle">servis aç</a>.</p>
+{% endif %}
+{% endblock %}

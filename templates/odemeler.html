@@ -1,0 +1,36 @@
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import action, toolbar, footer, record_name, row_link, empty_row %}
+{% set page_title = "Ödemeler" %}
+{% set page_section = "odemeler" %}
+{% set page_group = "Finans" %}
+{% set page_description = "Servis tahsilatlarını, tutarları ve ödeme yöntemlerini takip et." %}
+{% block actions %}{{ action("/odeme-ekle", "Yeni ödeme ekle") }}{% endblock %}
+{% block content %}
+{% set methods = odemeler | map(attribute="odeme_yontemi") | reject("none") | reject("equalto", "") | unique | list %}
+{% set options = [] %}
+{% for method in methods %}{% set _ = options.append((method, method)) %}{% endfor %}
+<section class="data-card" data-record-list aria-label="Ödeme listesi">
+    {{ toolbar(odemeler | length, options, "Ödeme yöntemine göre filtrele", "Plaka, müşteri veya ödeme ara") }}
+    <div class="table-scroll" role="region" aria-label="Ödeme kayıtları" tabindex="0">
+        <table aria-label="Ödeme kayıtları">
+            <thead><tr>
+                <th scope="col">Araç / müşteri</th><th scope="col">Ödeme tarihi</th>
+                <th scope="col">Yöntem</th><th scope="col">Açıklama</th><th scope="col" class="amount">Tutar</th>
+                <th scope="col"><span class="sr-only">Detay</span></th>
+            </tr></thead>
+            <tbody>
+                {% for row in odemeler %}
+                    <tr data-record data-group="{{ row.odeme_yontemi or '' }}">
+                        <td>{{ record_name("wallet", row.plaka, row.musteri_adi, "/servis/" ~ row.servis_id) }}</td>
+                        <td class="nowrap">{{ row.odeme_tarihi | tarih }}</td><td>{{ row.odeme_yontemi or "—" }}</td>
+                        <td>{{ row.aciklama or "—" }}</td><td class="amount">{{ row.tutar | para }}</td>
+                        {{ row_link("/odeme/" ~ row.odeme_id ~ "/duzenle", "Ödeme kaydını düzenle") }}
+                    </tr>
+                {% else %}<tr><td colspan="6" class="empty">Henüz ödeme kaydı yok.</td></tr>{% endfor %}
+                {% if odemeler %}{{ empty_row(6, "Filtreye uyan ödeme kaydı yok.") }}{% endif %}
+            </tbody>
+        </table>
+    </div>
+    {{ footer(odemeler | length) }}
+</section>
+{% endblock %}

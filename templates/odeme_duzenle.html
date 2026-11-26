@@ -1,53 +1,19 @@
-
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <title>Ödeme Düzenle</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/tema.css"></head>
-<body>
-    <h1>Ödeme Kaydını Düzenle</h1>
-
-    <form action="/odeme/{{ odeme.odeme_id }}/duzenle" method="post">
-
-        <label>Ödeme Tarihi:</label>
-        <input
-            type="date"
-            name="odeme_tarihi"
-            value="{{ odeme.odeme_tarihi.strftime('%Y-%m-%d') if odeme.odeme_tarihi else '' }}"
-            required
-        >
-        <br><br>
-
-        <label>Tutar (TL):</label>
-        <input
-            type="number"
-            name="tutar"
-            min="0.01"
-            step="0.01"
-            value="{{ odeme.tutar }}"
-            required
-        >
-        <br><br>
-
-        <label>Ödeme Yöntemi:</label>
-        <select name="odeme_yontemi" required>
-            <option value="Nakit" {% if odeme.odeme_yontemi == 'Nakit' %}selected{% endif %}>Nakit</option>
-            <option value="Havale/EFT" {% if odeme.odeme_yontemi == 'Havale/EFT' %}selected{% endif %}>Havale/EFT</option>
-            <option value="Kredi Kartı" {% if odeme.odeme_yontemi == 'Kredi Kartı' %}selected{% endif %}>Kredi Kartı</option>
-        </select>
-        <br><br>
-
-        <label>Açıklama:</label>
-        <textarea name="aciklama">{{ odeme.aciklama or '' }}</textarea>
-        <br><br>
-
-        <button type="submit">Değişiklikleri Kaydet</button>
-    </form>
-
-    <p>
-        <a href="/servis/{{ odeme.servis_id }}">Servis Detayına Dön</a>
-    </p>
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-</html>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import payment_methods %}
+{% set page_title = "Ödeme #" ~ odeme.odeme_id ~ " düzenle" %}
+{% set page_section = "odemeler" %}
+{% set page_group = "Finans" %}
+{% set page_description = "Tahsilat kaydının tarihini, tutarını veya ödeme yöntemini güncelle." %}
+{% set back_url = "/servis/" ~ odeme.servis_id %}
+{% set back_label = "Servis detayına dön" %}
+{% block content %}
+<form class="form-card" action="/odeme/{{ odeme.odeme_id }}/duzenle" method="post">
+    <div class="form-fields">
+        <label>Ödeme tarihi<input type="date" name="odeme_tarihi" value="{{ odeme.odeme_tarihi or '' }}" required></label>
+        <label>Tutar (TL)<input type="number" name="tutar" min="0.01" step="0.01" value="{{ odeme.tutar }}" required></label>
+        <label>Ödeme yöntemi<select name="odeme_yontemi" required>{{ payment_methods(odeme.odeme_yontemi) }}</select></label>
+        <label class="full-width">Açıklama<textarea name="aciklama">{{ odeme.aciklama or "" }}</textarea></label>
+    </div>
+    <button type="submit">Değişiklikleri kaydet</button>
+</form>
+{% endblock %}

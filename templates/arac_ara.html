@@ -1,71 +1,42 @@
-<!doctype html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Araçlar | ServisTakip</title>
-    <link rel="stylesheet" href="/static/tema.css">
-</head>
-<body class="araclar-sayfasi">
-    <div class="ortak-yerlesim">
-        {% include "sol_menu.html" %}
-
-        <main class="araclar-icerik">
-            <header class="araclar-baslik">
-                <div>
-                    <h1>Araçlar</h1>
-                    <p>Plaka, marka veya modelle kayıtlı araçları bul.</p>
-                </div>
-                <a class="button" href="/arac-ekle">+ Araç Ekle</a>
-            </header>
-
-            <form class="araclar-arama" method="get" action="/arac-ara">
-                <label class="gorunmez-etiket" for="arac-sorgu">Araç ara</label>
-                <input id="arac-sorgu" type="search" name="q"
-                       value="{{ q or '' }}" placeholder="Plaka, marka veya model">
-                <button type="submit">Ara</button>
-                {% if q %}<a href="/arac-ara">Temizle</a>{% endif %}
-            </form>
-
-            <section aria-labelledby="araclar-liste-baslik">
-                <h2 id="araclar-liste-baslik">
-                    {{ "Arama sonuçları" if q else "Kayıtlı araçlar" }}
-                    <span class="araclar-adet">{{ araclar | length }}</span>
-                </h2>
-
-                {% for arac in araclar %}
-                    <article class="arac-satiri">
-                        <div>
-                            <a class="arac-plaka" href="/arac/{{ arac.arac_id }}">{{ arac.plaka }}</a>
-                            {% if arac.arac_tipi %}<small>{{ arac.arac_tipi }}</small>{% endif %}
-                        </div>
-                        <div>
-                            <strong>{{ arac.marka or "" }} {{ arac.model or "" }}</strong>
-                            {% if arac.model_yili or arac.kilometre is not none %}
-                                <small>
-                                    {% if arac.model_yili %}{{ arac.model_yili }}{% endif %}
-                                    {% if arac.model_yili and arac.kilometre is not none %} · {% endif %}
-                                    {% if arac.kilometre is not none %}{{ arac.kilometre }} km{% endif %}
-                                </small>
-                            {% endif %}
-                        </div>
-                        <a class="arac-sahibi" href="/musteri/{{ arac.musteri_id }}">
-                            {{ arac.musteri_adi }}
-                        </a>
-                        <a class="arac-ac" href="/arac/{{ arac.arac_id }}">Araç kartını aç →</a>
-                    </article>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import action, toolbar, footer, record_name, row_link, empty_row %}
+{% set page_title = "Araçlar" %}
+{% set page_section = "araclar" %}
+{% set page_description = "Kayıtlı araçları bul ve plakadan servis geçmişine ulaş." %}
+{% block actions %}{{ action("/arac-ekle", "Yeni araç ekle") }}{% endblock %}
+{% block content %}
+{% set types = araclar | map(attribute="arac_tipi") | reject("none") | reject("equalto", "") | unique | list %}
+{% set options = [] %}
+{% for type in types %}{% set _ = options.append((type, type)) %}{% endfor %}
+<section class="data-card" data-record-list aria-label="Araç listesi">
+    {{ toolbar(araclar | length, options, "Araç tipine göre filtrele", "Plaka, marka veya model", q, "/arac-ara") }}
+    <div class="table-scroll" role="region" aria-label="Araç kayıtları" tabindex="0">
+        <table aria-label="Araç kayıtları">
+            <thead><tr>
+                <th scope="col">Araç</th><th scope="col">Marka / model</th><th scope="col">Araç sahibi</th>
+                <th scope="col">Firma</th><th scope="col">Kilometre</th><th scope="col"><span class="sr-only">Detay</span></th>
+            </tr></thead>
+            <tbody>
+                {% for row in araclar %}
+                    {% set href = "/arac/" ~ row.arac_id %}
+                    <tr data-record data-group="{{ row.arac_tipi or '' }}">
+                        <td>{{ record_name("vehicle", row.plaka, row.arac_tipi, href) }}</td>
+                        <td>{{ row.marka or "" }} {{ row.model or "" }}{% if row.model_yili %}<br><small>{{ row.model_yili }}</small>{% endif %}</td>
+                        <td><a href="/musteri/{{ row.musteri_id }}">{{ row.musteri_adi }}</a></td>
+                        <td>{{ row.firma_adi or "—" }}</td>
+                        <td class="nowrap">{{ row.kilometre ~ " km" if row.kilometre is not none else "—" }}</td>
+                        {{ row_link(href, row.plaka ~ " araç kartını aç") }}
+                    </tr>
                 {% else %}
-                    <div class="arac-satiri arac-bos">
-                        <p>{{ "Aramanızla eşleşen araç bulunamadı." if q else "Henüz araç kaydı yok." }}</p>
-                        {% if q %}
-                            <a class="button" href="/arac-ekle?{{ {'plaka': q} | urlencode }}">Yeni Araç Kartı Aç</a>
-                        {% endif %}
-                    </div>
+                    <tr><td colspan="6" class="empty">
+                        <p>{{ "Aramayla eşleşen araç yok." if q else "Henüz araç kaydı yok." }}</p>
+                        {% if q %}{{ action("/arac-ekle?" ~ ({"plaka": q} | urlencode), "Bu plakayla araç kartı aç") }}{% endif %}
+                    </td></tr>
                 {% endfor %}
-            </section>
-        </main>
+                {% if araclar %}{{ empty_row(6, "Filtreye uyan araç yok.") }}{% endif %}
+            </tbody>
+        </table>
     </div>
-
-    <a class="ana-sayfa-kisayol" href="/">⌂ Ana Sayfa</a>
-</body>
-</html>
+    {{ footer(araclar | length) }}
+</section>
+{% endblock %}

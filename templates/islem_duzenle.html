@@ -1,161 +1,23 @@
-<!DOCTYPE html>
-<html lang="tr">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <title>İşlem Düzenle</title>
-
-    <style>
-
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f8;
-            margin: 0;
-            padding: 40px;
-        }
-
-        .container {
-            max-width: 700px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-        }
-
-        h1 {
-            margin-bottom: 25px;
-        }
-
-        label {
-            display: block;
-            margin-top: 15px;
-            margin-bottom: 6px;
-            font-weight: bold;
-        }
-
-        input,
-        select,
-        textarea {
-            width: 100%;
-            padding: 10px;
-            box-sizing: border-box;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-        }
-
-        textarea {
-            min-height: 100px;
-            resize: vertical;
-        }
-
-        .button {
-            display: inline-block;
-            margin-top: 25px;
-            padding: 12px 20px;
-            background-color: #2563eb;
-            color: white;
-            text-decoration: none;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .back {
-            margin-left: 10px;
-            color: #555;
-            text-decoration: none;
-        }
-
-    </style>
-
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/tema.css"></head>
-
-<body class="islem-duzenleme">
-
-<div class="container">
-
-    <h1>İşlem Düzenle</h1>
-
-    <form method="post" action="/islem/{{ islem.islem_id }}/duzenle">
-
-        <label>İşlem Açıklaması</label>
-
-        <input
-            type="text"
-            name="islem_aciklamasi"
-            value="{{ islem.islem_aciklamasi }}"
-        >
-
-
-        <label>Durum</label>
-
-        <select name="durum">
-
-            <option value="Beklemede"
-                {% if islem.durum == "Beklemede" %}selected{% endif %}>
-                Beklemede
-            </option>
-
-            <option value="Devam Ediyor"
-                {% if islem.durum == "Devam Ediyor" %}selected{% endif %}>
-                Devam Ediyor
-            </option>
-
-            <option value="Tamamlandi"
-                {% if islem.durum == "Tamamlandi" %}selected{% endif %}>
-                Tamamlandı
-            </option>
-
-        </select>
-
-
-        <label>Başlangıç Tarihi</label>
-
-        <input
-            type="date"
-            name="baslangic_tarihi"
-            value="{{ islem.baslangic_tarihi }}"
-        >
-
-
-        <label>Bitiş Tarihi</label>
-
-        <input
-            type="date"
-            name="bitis_tarihi"
-            value="{{ islem.bitis_tarihi or '' }}"
-        >
-
-
-       {% if request.state.finans_yetkisi %}
-    <label>İşçilik Ücreti</label>
-    <input type="number" name="iscilik_ucreti" step="0.01"
-           value="{{ islem.iscilik_ucreti if islem.iscilik_ucreti is not none else '' }}">
-{% endif %}
-
-
-        <label>İşlem Notları</label>
-
-        <textarea name="islem_notlari">{{ islem.islem_notlari or '' }}</textarea>
-
-
-        {% include "islem_parca_formu.html" %}
-
-        <button type="submit" class="button">
-            Değişiklikleri Kaydet
-        </button>
-
-        <a href="/servis/{{ islem.servis_id }}" class="back">
-            Vazgeç
-        </a>
-
-    </form>
-
-</div>
-
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-
-</html>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import status_options %}
+{% set page_title = "İşlem #" ~ islem.islem_id ~ " düzenle" %}
+{% set page_section = "islemler" %}
+{% set page_description = "İşlemin durumunu, tarihlerini ve parça bilgilerini güncelle." %}
+{% set back_url = "/servis/" ~ islem.servis_id %}
+{% set back_label = "Servis detayına dön" %}
+{% block content %}
+<form class="form-card" action="/islem/{{ islem.islem_id }}/duzenle" method="post">
+    <div class="form-fields">
+        <label class="full-width">İşlem açıklaması<input name="islem_aciklamasi" value="{{ islem.islem_aciklamasi }}" required></label>
+        <label>Durum<select name="durum" required>{{ status_options(islem.durum, true) }}</select></label>
+        <label>Başlangıç tarihi<input type="date" name="baslangic_tarihi" value="{{ islem.baslangic_tarihi or '' }}" required></label>
+        <label>Bitiş tarihi<input type="date" name="bitis_tarihi" value="{{ islem.bitis_tarihi or '' }}"></label>
+        {% if request.state.finans_yetkisi %}
+            <label>İşçilik ücreti (TL)<input type="number" name="iscilik_ucreti" step="0.01" value="{{ islem.iscilik_ucreti if islem.iscilik_ucreti is not none else '' }}"></label>
+        {% endif %}
+        <label class="full-width">İşlem notları<textarea name="islem_notlari">{{ islem.islem_notlari or "" }}</textarea></label>
+    </div>
+    {% include "islem_parca_formu.html" %}
+    <button type="submit">Değişiklikleri kaydet</button>
+</form>
+{% endblock %}

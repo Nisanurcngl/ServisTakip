@@ -1,76 +1,25 @@
-
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <title>Servis Bilgilerini Düzenle</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/tema.css"></head>
-<body>
-    <h1>Servis Bilgilerini Düzenle</h1>
-
-    <form action="/servis/{{ servis.servis_id }}/duzenle" method="post">
-
-        <label>Servise Giriş Tarihi:</label>
-        <input
-            type="date"
-            name="servise_giris_tarihi"
-            value="{{ servis.servise_giris_tarihi.strftime('%Y-%m-%d') if servis.servise_giris_tarihi else '' }}"
-        >
-        <br><br>
-
-        <label>Arıza Açıklaması:</label>
-        <textarea name="ariza_aciklamasi" required>{{ servis.ariza_aciklamasi or '' }}</textarea>
-        <br><br>
-
-        <label>Kilometre:</label>
-        <input
-            type="number"
-            name="kilometre"
-            value="{{ servis.kilometre if servis.kilometre is not none else '' }}"
-        >
-        <br><br>
-
-        <label>Servis Durumu:</label>
-        <select name="durum" required>
-            <option value="Beklemede" {% if servis.durum == 'Beklemede' %}selected{% endif %}>Beklemede</option>
-            <option value="İşlemde" {% if servis.durum == 'İşlemde' %}selected{% endif %}>İşlemde</option>
-            <option value="Tamamlandı" {% if servis.durum == 'Tamamlandı' %}selected{% endif %}>Tamamlandı</option>
-            <option value="Teslim Edildi" {% if servis.durum == 'Teslim Edildi' %}selected{% endif %}>Teslim Edildi</option>
-        </select>
-        <br><br>
-
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import status_options %}
+{% set page_title = "Servis #" ~ servis.servis_id ~ " düzenle" %}
+{% set page_section = "servisler" %}
+{% set page_description = "Servisin durumunu, teslim tarihini ve iş bilgilerini güncelle." %}
+{% set back_url = "/servis/" ~ servis.servis_id %}
+{% set back_label = "Servis detayına dön" %}
+{% block content %}
+<form class="form-card" action="/servis/{{ servis.servis_id }}/duzenle" method="post">
+    <div class="form-fields">
+        <label>Servise giriş tarihi<input type="date" name="servise_giris_tarihi" value="{{ servis.servise_giris_tarihi or '' }}" required></label>
+        <label>Servis durumu<select name="durum" required>{{ status_options(servis.durum, true) }}</select></label>
+        <label class="full-width">Arıza açıklaması<textarea name="ariza_aciklamasi" required>{{ servis.ariza_aciklamasi or "" }}</textarea></label>
+        <label>Kilometre (isteğe bağlı)<input type="number" name="kilometre" value="{{ servis.kilometre if servis.kilometre is not none else '' }}"></label>
+        <label>Teslim tarihi<input type="date" name="teslim_tarihi" value="{{ servis.teslim_tarihi or '' }}"></label>
         {% if request.state.finans_yetkisi %}
-    <label>Tahmini Tutar (TL):</label>
-    <input type="number" name="tahmini_tutar" min="0" step="0.01"
-           value="{{ servis.tahmini_tutar if servis.tahmini_tutar is not none else '' }}">
-    <br><br>
-
-    <label>Gerçekleşen Tutar (TL):</label>
-    <input type="number" name="gerceklesen_tutar" min="0" step="0.01"
-           value="{{ servis.gerceklesen_tutar if servis.gerceklesen_tutar is not none else '' }}">
-    <br><br>
-{% endif %}r><br>
-
-        <label>Teslim Tarihi:</label>
-        <input
-            type="date"
-            name="teslim_tarihi"
-            value="{{ servis.teslim_tarihi.strftime('%Y-%m-%d') if servis.teslim_tarihi else '' }}"
-        >
-        <br><br>
-        <label for="planlanan_isler">Yapılacak İşler:</label>
-<textarea id="planlanan_isler" name="planlanan_isler" maxlength="2000">{{ servis.planlanan_isler or '' }}</textarea>
-<br><br>
-        <label>Servis Notları:</label>
-        <textarea name="servis_notlari">{{ servis.servis_notlari or '' }}</textarea>
-        <br><br>
-
-        <button type="submit">Değişiklikleri Kaydet</button>
-    </form>
-
-    <p>
-        <a href="/servis/{{ servis.servis_id }}">Servis Detayına Dön</a>
-    </p>
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-</html>
+            <label>Tahmini tutar (TL)<input type="number" name="tahmini_tutar" min="0" step="0.01" value="{{ servis.tahmini_tutar if servis.tahmini_tutar is not none else '' }}"></label>
+            <label>Gerçekleşen tutar (TL)<input type="number" name="gerceklesen_tutar" min="0" step="0.01" value="{{ servis.gerceklesen_tutar if servis.gerceklesen_tutar is not none else '' }}"></label>
+        {% endif %}
+        <label class="full-width">Yapılacak işler<textarea name="planlanan_isler" maxlength="2000">{{ servis.planlanan_isler or "" }}</textarea></label>
+        <label class="full-width">Servis notları<textarea name="servis_notlari">{{ servis.servis_notlari or "" }}</textarea></label>
+    </div>
+    <button type="submit">Değişiklikleri kaydet</button>
+</form>
+{% endblock %}

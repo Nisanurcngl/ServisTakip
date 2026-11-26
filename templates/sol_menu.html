@@ -1,18 +1,43 @@
-{% set yol = request.url.path %}
-<aside class="sidebar ortak-menu">
-    <a class="ortak-marka" href="/">
+{% from "simgeler.html" import icon %}
+<aside class="sidebar">
+    <a class="sidebar-brand" href="/" aria-label="Karaman Otomotiv, Genel bakış">
         <span class="marka-isareti" aria-hidden="true">K</span>
-        <span><strong>Karaman Otomotiv</strong><small>ServisTakip</small></span>
+        <span><strong>Karaman</strong><small>Otomotiv</small></span>
     </a>
+    <div class="sidebar-product"><span>ServisTakip</span><small>v1.0</small></div>
 
-    <details open>
-        <summary>Menü</summary>
-        <nav aria-label="Ana menü">
-            <a href="/" {% if yol == "/" %}aria-current="page"{% endif %}>Genel Bakış</a>
-            <a href="/servisler" {% if yol == "/servisler" %}aria-current="page"{% endif %}>Servisler</a>
-            <a href="/musteriler" {% if yol == "/musteriler" %}aria-current="page"{% endif %}>Müşteriler</a>
-            <a href="/arac-ara" {% if yol == "/arac-ara" %}aria-current="page"{% endif %}>Araçlar</a>
-            <a href="/kapak">Karşılama ekranı</a>
-        </nav>
-    </details>
+    <nav class="sidebar-nav" aria-label="Çalışma alanı">
+        <p class="sidebar-label">Çalışma alanı</p>
+        {% for key, href, label, symbol, count_label in [
+            ("genel", "/", "Genel bakış", "overview", "son servis"),
+            ("servisler", "/servisler", "Servisler", "service", "servis"),
+            ("musteriler", "/musteriler", "Müşteriler", "people", "müşteri"),
+            ("araclar", "/arac-ara", "Araçlar", "vehicle", "araç"),
+            ("islemler", "/islemler", "İşlemler", "tasks", "işlem"),
+            ("odemeler", "/odemeler", "Ödemeler", "wallet", "ödeme"),
+            ("yetkiler", "/kullanici-yetkileri", "Kullanıcı yetkileri", "shield", "kullanıcı"),
+        ] %}
+            {% if key in menu_sayilari %}
+                <a href="{{ href }}" class="sidebar-item{% if page_section == key %} sidebar-active{% endif %}"
+                   {% if page_section == key %}aria-current="page"{% endif %}>
+                    {{ icon(symbol) }}<span>{{ label }}</span>
+                    <span class="sidebar-count" aria-label="{{ menu_sayilari[key] }} {{ count_label }}">{{ menu_sayilari[key] }}</span>
+                </a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+
+    <div class="sidebar-bottom">
+        <a class="sidebar-item" href="/kapak">{{ icon("cover") }}<span>Karşılama ekranı</span></a>
+        <div class="sidebar-account">
+            <strong>{{ request.state.kullanici.ad_soyad }}</strong>
+            <small>{{ roller[request.state.rol] }}</small>
+            <a href="/cikis">Çıkış yap</a>
+        </div>
+        <div class="sidebar-note">
+            {{ icon("shield") }}
+            <strong>İşletmenize özel</strong>
+            <p>Servis geçmişi ve günlük iş akışı tek çalışma alanında.</p>
+        </div>
+    </div>
 </aside>

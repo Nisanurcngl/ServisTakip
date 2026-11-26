@@ -1,45 +1,33 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Araç Ekle</title>
-<link rel="stylesheet" href="/static/tema.css"></head>
-
-<body>
-
-    <h1>Araç Ekle</h1
-
-    {% if mesaj %}
-    <p>{{ mesaj }}</p>
-    {% endif %}
-
-    <form method="post" action="/arac-ekle">
-
-        <label for="musteri_id">Araç Sahibi:</label>
-<select id="musteri_id" name="musteri_id">
-    <option value="">Yeni müşteri ekle</option>
-
-    {% for musteri in musteriler %}
-        <option value="{{ musteri.musteri_id }}">
-            {{ musteri.musteri_adi }}
-        </option>
-    {% endfor %}
-</select>
-
-<div id="yeni_musteri_bolumu">
-    <br>
-    <label for="yeni_musteri_adi">Yeni Müşteri Adı Soyadı:</label>
-    <input id="yeni_musteri_adi" name="yeni_musteri_adi"
-           type="text" maxlength="100">
-
-    <br><br>
-
-    <label for="yeni_musteri_telefon">Telefon (isteğe bağlı):</label>
-    <input id="yeni_musteri_telefon" name="yeni_musteri_telefon"
-           type="tel" maxlength="20">
-</div>
-
+{% extends "calisma_alani.html" %}
+{% set page_title = "Yeni araç" %}
+{% set page_section = "araclar" %}
+{% set page_description = "Araç bilgilerini gir ve kayıtlı ya da yeni bir araç sahibi seç." %}
+{% set back_url = "/arac-ara" %}
+{% set back_label = "Araçlara dön" %}
+{% block content %}
+<form class="form-card" action="/arac-ekle" method="post">
+    <div class="form-fields">
+        <label class="full-width">Araç sahibi
+            <select id="musteri_id" name="musteri_id">
+                <option value="">Yeni müşteri ekle</option>
+                {% for musteri in musteriler %}<option value="{{ musteri.musteri_id }}">{{ musteri.musteri_adi }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="form-fields full-width" id="yeni_musteri_bolumu">
+            <label>Yeni müşteri adı soyadı<input id="yeni_musteri_adi" name="yeni_musteri_adi" type="text" maxlength="100" required></label>
+            <label>Telefon (isteğe bağlı)<input id="yeni_musteri_telefon" name="yeni_musteri_telefon" type="tel" maxlength="20"></label>
+        </div>
+        <label>Plaka<input type="text" name="plaka" value="{{ plaka or '' }}" maxlength="20" required></label>
+        <label>Bağlı olduğu firma<input type="text" name="firma_adi" maxlength="150"></label>
+        <label>Araç tipi<input type="text" name="arac_tipi" required></label>
+        <label>Marka<input type="text" name="marka" required></label>
+        <label>Model<input type="text" name="model" required></label>
+        <label>Model yılı<input type="number" name="model_yili" required></label>
+        <label>Şasi no<input type="text" name="sasi_no" required></label>
+        <label>Kilometre (isteğe bağlı)<input type="number" name="kilometre"></label>
+    </div>
+    <button type="submit">Aracı kaydet</button>
+</form>
 <script>
     const musteriListesi = document.getElementById("musteri_id");
     const yeniMusteriBolumu = document.getElementById("yeni_musteri_bolumu");
@@ -57,56 +45,4 @@
     musteriListesi.addEventListener("change", musteriFormunuGuncelle);
     musteriFormunuGuncelle();
 </script>
-
-        <br><br>
-
-        <label>Plaka:</label>
-        <input type="text" name="plaka" value="{{ plaka or '' }}" maxlength="20" required>
-
-<br><br>
-
-<label>Bağlı Olduğu Firma:</label>
-<input type="text" name="firma_adi" maxlength="150">
-
-        <br><br>
-
-        <label>Araç Tipi:</label>
-        <input type="text" name="arac_tipi" required>
-
-        <br><br>
-
-        <label>Marka:</label>
-        <input type="text" name="marka" required>
-
-        <br><br>
-
-        <label>Model:</label>
-        <input type="text" name="model" required>
-
-        <br><br>
-
-        <label>Model Yılı:</label>
-        <input type="number" name="model_yili" required>
-
-        <br><br>
-
-        <label>Şasi No:</label>
-        <input type="text" name="sasi_no" required>
-
-        <br><br>
-
-        <label>Kilometre:</label>
-        <input type="number" name="kilometre">
-
-        <br><br>
-
-        <button type="submit">Araç Ekle</button>
-
-    </form>
-
-    <br>
-
-    <a href="/">Ana Sayfa</a>
-
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-</html>
+{% endblock %}

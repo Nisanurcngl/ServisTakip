@@ -1,377 +1,157 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <title>Servis Detayı</title>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import action, info, status, footer %}
+{% set page_title = "Servis #" ~ servis.servis_id %}
+{% set page_section = "servisler" %}
+{% set page_description = servis.plaka ~ " · " ~ servis.musteri_adi %}
+{% set back_url = "/arac/" ~ servis.arac_id %}
+{% set back_label = "Araç detayına dön" %}
+{% block actions %}{{ action("/servis/" ~ servis.servis_id ~ "/duzenle", "Servisi düzenle", "service") }}{% endblock %}
+{% block content %}
+{% set finans = request.state.finans_yetkisi %}
+<section class="card">
+    <h2>Servis bilgileri</h2>
+    <dl class="info-grid">
+        {{ info("Müşteri", servis.musteri_adi) }}
+        {{ info("Araç", servis.plaka) }}
+        {{ info("Marka / model", (servis.marka or "") ~ " " ~ (servis.model or "")) }}
+        {{ info("Giriş tarihi", servis.servise_giris_tarihi | tarih) }}
+        {{ info("Kilometre", servis.kilometre) }}
+        <div class="info-item"><dt class="label">Durum</dt><dd>{{ status(servis.durum) }}</dd></div>
+        {% if finans %}{{ info("Tahmini tutar", servis.tahmini_tutar | para) }}{{ info("Gerçekleşen tutar", servis.gerceklesen_tutar | para) }}{% endif %}
+        {{ info("Teslim tarihi", servis.teslim_tarihi | tarih) }}
+        {{ info("Arıza açıklaması", servis.ariza_aciklamasi) }}
+        {{ info("Yapılacak işler", servis.planlanan_isler) }}
+        {{ info("Servis notları", servis.servis_notlari) }}
+    </dl>
+</section>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f8;
-            margin: 0;
-            padding: 30px;
-        }
-
-        .container {
-            max-width: 1000px;
-            margin: auto;
-        }
-
-        h1 {
-            color: #1f2937;
-            margin-bottom: 25px;
-        }
-
-        .card {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            margin-bottom: 25px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
-        }
-
-        .card h2 {
-            margin-top: 0;
-            color: #374151;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .info-item {
-            padding: 10px;
-            background-color: #f9fafb;
-            border-radius: 8px;
-        }
-
-        .label {
-            font-weight: bold;
-            color: #6b7280;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-
-        th, td {
-            padding: 12px;
-            border-bottom: 1px solid #e5e7eb;
-            text-align: left;
-        }
-
-        th {
-            background-color: #f3f4f6;
-        }
-
-        .empty {
-            color: #6b7280;
-            padding: 15px 0;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-bottom: 20px;
-            text-decoration: none;
-            color: #2563eb;
-        }
-    </style>
-<link rel="stylesheet" href="/static/tema.css">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-
-<body class="servis-detay">
-
-<div class="container">
-
-    <a class="back-link" href="/arac/{{ servis.arac_id }}">
-        ← Araç detayına dön
-    </a>
-
-    <h1>Servis #{{ servis.servis_id }} Detayı</h1>
-
-    <div class="card">
-        <h2>Servis Bilgileri</h2>
-
-        <div class="info-grid">
-
-            <div class="info-item">
-                <span class="label">Müşteri:</span>
-                {{ servis.musteri_adi }}
-            </div>
-
-            <div class="info-item">
-                <span class="label">Araç:</span>
-                {{ servis.plaka }}
-            </div>
-
-            <div class="info-item">
-                <span class="label">Marka / Model:</span>
-                {{ servis.marka }} {{ servis.model }}
-            </div>
-
-            <div class="info-item">
-                <span class="label">Servise Giriş:</span>
-                {{ servis.servise_giris_tarihi }}
-            </div>
-
-            <div class="info-item">
-                <span class="label">Kilometre:</span>
-                {{ servis.kilometre }}
-            </div>
-
-            <div class="info-item">
-                <span class="label">Durum:</span>
-                {{ servis.durum }}
-            </div>
-
-            {% if request.state.finans_yetkisi %}
-    <div class="info-item">
-        <span class="label">Tahmini Tutar:</span>
-        {{ servis.tahmini_tutar }}
-    </div>
-    <div class="info-item">
-        <span class="label">Gerçekleşen Tutar:</span>
-        {{ servis.gerceklesen_tutar or "-" }}
-    </div>
-{% endif %}
-
-            <div class="info-item">
-                <span class="label">Teslim Tarihi:</span>
-                {{ servis.teslim_tarihi or "-" }}
-            </div>
-            <div class="info-item">
-    <span class="label">Yapılacak İşler:</span>
-    {{ servis.planlanan_isler or "—" }}
-</div>
-            <div class="info-item">
-                <span class="label">Servis Notları:</span>
-                {{ servis.servis_notlari or "-" }}
-            </div>
-
-        </div>
-    </div>
-
-
-    <div class="card">
-<h2>Müdahaleler</h2>
-
-<ul>
-    {% for mudahale in mudahaleler %}
-        <li>
-            {{ mudahale.mudahale_tarihi }} —
-            {{ "Yol Yardım" if mudahale.mudahale_yeri == "yol" else "Dükkân" }}
-            {% if request.state.finans_yetkisi and mudahale.yol_ucreti is not none %}
-                · Yol ücreti {{ mudahale.yol_ucreti }} TL
-            {% endif %}
-        </li>
-    {% else %}
-        <li>Bu servise henüz müdahale eklenmedi.</li>
-    {% endfor %}
-</ul>
-
-<form method="post" action="/servis/{{ servis.servis_id }}/mudahale-ekle">
-    <label for="mudahale_tarihi">Müdahale Tarihi:</label>
-    <input id="mudahale_tarihi" name="mudahale_tarihi" type="date" required>
-
-    <label for="mudahale_yeri">Müdahale Yeri:</label>
-    <select id="mudahale_yeri" name="mudahale_yeri" required>
-        <option value="dukkan">Dükkân</option>
-        <option value="yol">Yol Yardım</option>
-    </select>
-
-    {% if request.state.finans_yetkisi %}
-        <span id="yol_ucreti_alani" hidden>
-            <label for="yol_ucreti">Yol Ücreti (TL):</label>
-            <input id="yol_ucreti" name="yol_ucreti" type="number"
-                   min="0" max="99999999.99" step="0.01" disabled>
-        </span>
-        <script>
-            const yer = document.getElementById("mudahale_yeri");
-            const ucretAlani = document.getElementById("yol_ucreti_alani");
-            const ucretKutusu = document.getElementById("yol_ucreti");
-
-            function yolUcretiniGuncelle() {
-                const yolYardim = yer.value === "yol";
-                ucretAlani.hidden = !yolYardim;
-                ucretKutusu.disabled = !yolYardim;
-                if (!yolYardim) ucretKutusu.value = "";
-            }
-
-            yer.addEventListener("change", yolUcretiniGuncelle);
-            yolUcretiniGuncelle();
-        </script>
-    {% endif %}
-
-    <button type="submit">Müdahale Ekle</button>
-</form>
-        <h2>Servise Ait İşlemler</h2>
-        <a href="/islem-ekle?servis_id={{ servis.servis_id }}">
-    + Yeni İşlem Ekle
-</a>
-
-        {% if islemler %}
-
-        <table>
-
-            <thead>
-                <tr>
-                    <th>İşlem ID</th>
-                    <th>İşlem Açıklaması</th>
-                    <th>İşi Yapan Usta</th>
-<th>İşlemi Kaydeden</th>
-                    <th>Durum</th>
-                    <th>Başlangıç</th>
-                    <th>Bitiş</th>
-                    {% if request.state.finans_yetkisi %}
-    <th>İşçilik Ücreti</th>
-{% endif %}
-                    <th>Notlar</th>
-                    <th>İşlem</th>
-
-                </tr>
-            </thead>
-
-            <tbody>
-
-            {% for islem in islemler %}
-
-                <tr>
-                    <td>{{ islem.islem_id }}</td>
-                    <td>
-                        {{ islem.islem_aciklamasi }}
-                        {% set parcalar = islem_parcalari.get(islem.islem_id, []) %}
-                        {% if parcalar %}
-                            <ul class="islem-parca-listesi">
-                                {% for parca in parcalar %}
-                                    <li>
-                                        {% if parca.sokulen_parca %}
-                                            <span><strong>Sökülen</strong> {{ parca.sokulen_parca }}</span>
-                                        {% endif %}
-                                        {% if parca.takilan_parca %}
-                                            <span><strong>Takılan</strong> {{ parca.takilan_parca }}</span>
-                                            {% if parca.takilan_parca_markasi %}
-                                                <span><strong>Marka</strong> {{ parca.takilan_parca_markasi }}</span>
-                                            {% endif %}
-                                        {% endif %}
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                    </td>
-                    <td>{{ islem.usta_adi or "Bilinmiyor" }}</td>
-<td>{{ islem.kaydeden_adi or "Bilinmiyor" }}</td>
-                    <td>{{ islem.durum }}</td>
-                    <td>{{ islem.baslangic_tarihi }}</td>
-                    <td>{{ islem.bitis_tarihi or "-" }}</td>
-                    {% if request.state.finans_yetkisi %}
-    <td>{{ islem.iscilik_ucreti }}</td>
-{% endif %}
-                    <td>{{ islem.islem_notlari or "-" }}</td>
-                    <td>
-    <a href="/islem/{{ islem.islem_id }}/duzenle">Düzenle</a>
-    <form method="post"
-      action="/islem/{{ islem.islem_id }}/sil"
-      style="display:inline;">
-
-    <button type="submit"
-            onclick="return confirm('Bu işlemi silmek istediğinize emin misiniz?');">
-        Sil
-    </button>
-
-</form>
-</td>
-                </tr>
-
-            {% endfor %}
-
-            </tbody>
-
-        </table>
-
-        {% else %}
-
-            <p class="empty">
-                Bu servise ait kayıtlı işlem bulunmuyor.
-            </p>
-
+<section class="card workspace-section">
+    <h2>Müdahaleler</h2>
+    <ul>
+        {% for row in mudahaleler %}
+            <li>{{ row.mudahale_tarihi | tarih }} · {{ "Yol yardım" if row.mudahale_yeri == "yol" else "Dükkân" }}
+                {% if finans and row.yol_ucreti is not none %} · Yol ücreti {{ row.yol_ucreti | para }}{% endif %}</li>
+        {% else %}<li>Bu servise henüz müdahale eklenmedi.</li>{% endfor %}
+    </ul>
+    <form class="mudahale-form" method="post" action="/servis/{{ servis.servis_id }}/mudahale-ekle">
+        <label>Müdahale tarihi <input name="mudahale_tarihi" type="date" required></label>
+        <label>Müdahale yeri
+            <select id="mudahale_yeri" name="mudahale_yeri" required>
+                <option value="dukkan">Dükkân</option><option value="yol">Yol yardım</option>
+            </select>
+        </label>
+        {% if finans %}
+            <label id="yol_ucreti_alani" hidden>Yol ücreti (TL)
+                <input id="yol_ucreti" name="yol_ucreti" type="number" min="0" max="99999999.99" step="0.01" disabled>
+            </label>
+            <script>
+                const yer = document.getElementById("mudahale_yeri");
+                const ucretAlani = document.getElementById("yol_ucreti_alani");
+                const ucretKutusu = document.getElementById("yol_ucreti");
+                function yolUcretiniGuncelle() {
+                    const yolYardim = yer.value === "yol";
+                    ucretAlani.hidden = !yolYardim;
+                    ucretKutusu.disabled = !yolYardim;
+                    if (!yolYardim) ucretKutusu.value = "";
+                }
+                yer.addEventListener("change", yolUcretiniGuncelle);
+                yolUcretiniGuncelle();
+            </script>
         {% endif %}
-{% if request.state.finans_yetkisi %}
-<h2>Ödeme / Tahsilat</h2>
-
-<a href="/odeme-ekle?servis_id={{ servis.servis_id }}">
-    + Yeni Ödeme Ekle
-</a>
-
-{% if odemeler %}
-    <table border="1" cellpadding="8">
-        <tr>
-            <th>Ödeme No</th>
-            <th>Tarih</th>
-            <th>Tutar</th>
-            <th>Yöntem</th>
-            <th>Açıklama</th>
-            <th>İşlemler</th>
-        </tr>
-
-        {% for odeme in odemeler %}
-        <tr>
-            <td>{{ odeme.odeme_id }}</td>
-            <td>{{ odeme.odeme_tarihi }}</td>
-            <td>{{ odeme.tutar }} TL</td>
-            <td>{{ odeme.odeme_yontemi }}</td>
-            <td>{{ odeme.aciklama or "-" }}</td>
-            
-<td>
-    <a href="/odeme/{{ odeme.odeme_id }}/duzenle">
-        Düzenle
-    </a>
-
-    <form
-        action="/odeme/{{ odeme.odeme_id }}/sil"
-        method="post"
-        onsubmit="return confirm('Bu ödeme kaydını silmek istediğine emin misin?');"
-        style="display: inline;"
-    >
-        <button type="submit">Sil</button>
+        <button type="submit">Müdahale ekle</button>
     </form>
-</td>
+</section>
 
-        </tr>
-
-        {% endfor %}
-    </table>
-{% else %}
-    <p>Bu servis için henüz ödeme kaydı bulunmuyor.</p>
-{% endif %}
-        <h3>Servis Hesap Özeti</h3>
-
-        {% if servis.gerceklesen_tutar is not none %}
-            <p>
-                Gerçekleşen Servis Tutarı:
-                {{ servis.gerceklesen_tutar }} TL
-            </p>
-
-            <p>
-                Toplam Ödeme:
-                {{ toplam_odeme }} TL
-            </p>
-
-            <p>
-                Kalan Borç:
-                {{ [servis.gerceklesen_tutar - toplam_odeme, 0] | max }} TL
-            </p>
-        {% else %}
-            <p>Tutar henüz belirlenmedi.</p>
-        {% endif %}
-    {% endif %}
+<section class="data-card workspace-section">
+    <div class="panel-title">
+        <h2>Servise ait işlemler</h2>
+        {{ action("/islem-ekle?servis_id=" ~ servis.servis_id, "Yeni işlem ekle") }}
     </div>
+    {% if islemler %}
+        <div class="table-scroll" role="region" aria-label="Servise ait işlemler" tabindex="0">
+            <table aria-label="Servise ait işlemler">
+                <thead><tr>
+                    <th scope="col">İşlem / parçalar</th><th scope="col">İşi yapan usta</th><th scope="col">İşlemi kaydeden</th>
+                    <th scope="col">Durum</th><th scope="col">Başlangıç</th><th scope="col">Bitiş</th>
+                    {% if finans %}<th scope="col" class="amount">İşçilik ücreti</th>{% endif %}
+                    <th scope="col">Notlar</th><th scope="col">İşlem seçenekleri</th>
+                </tr></thead>
+                <tbody>
+                    {% for row in islemler %}
+                        <tr>
+                            <td>
+                                <strong>{{ row.islem_aciklamasi }}</strong> <small>#{{ row.islem_id }}</small>
+                                {% set parcalar = islem_parcalari.get(row.islem_id, []) %}
+                                {% if parcalar %}
+                                    <ul class="islem-parca-listesi">
+                                        {% for parca in parcalar %}
+                                            <li>
+                                                {% if parca.sokulen_parca %}<span><strong>Sökülen</strong> {{ parca.sokulen_parca }}</span>{% endif %}
+                                                {% if parca.takilan_parca %}<span><strong>Takılan</strong> {{ parca.takilan_parca }}</span>{% endif %}
+                                                {% if parca.takilan_parca_markasi %}<span><strong>Marka</strong> {{ parca.takilan_parca_markasi }}</span>{% endif %}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </td>
+                            <td>{{ row.usta_adi or "—" }}</td><td>{{ row.kaydeden_adi or "—" }}</td>
+                            <td>{{ status(row.durum) }}</td><td class="nowrap">{{ row.baslangic_tarihi | tarih }}</td>
+                            <td class="nowrap">{{ row.bitis_tarihi | tarih }}</td>
+                            {% if finans %}<td class="amount">{{ row.iscilik_ucreti | para }}</td>{% endif %}
+                            <td>{{ row.islem_notlari or "—" }}</td>
+                            <td><div class="detail-actions">
+                                <a class="button button-secondary" href="/islem/{{ row.islem_id }}/duzenle">Düzenle</a>
+                                <form method="post" action="/islem/{{ row.islem_id }}/sil"
+                                      onsubmit="return confirm('Bu işlem silinsin mi?');">
+                                    <button class="button-secondary" type="submit">Sil</button>
+                                </form>
+                            </div></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}<p class="empty">Bu servise ait işlem kaydı yok.</p>{% endif %}
+    {{ footer(islemler | length) }}
+</section>
 
-</div>
-
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-</html>
+{% if finans %}
+    <section class="data-card workspace-section">
+        <div class="panel-title"><h2>Ödeme / tahsilat</h2>{{ action("/odeme-ekle?servis_id=" ~ servis.servis_id, "Yeni ödeme ekle") }}</div>
+        {% if odemeler %}
+            <div class="table-scroll" role="region" aria-label="Servis ödemeleri" tabindex="0">
+                <table aria-label="Servis ödemeleri">
+                    <thead><tr><th scope="col">Ödeme no</th><th scope="col">Tarih</th><th scope="col">Yöntem</th>
+                        <th scope="col">Açıklama</th><th scope="col" class="amount">Tutar</th><th scope="col">İşlem seçenekleri</th></tr></thead>
+                    <tbody>
+                        {% for row in odemeler %}
+                            <tr>
+                                <td>#{{ row.odeme_id }}</td><td class="nowrap">{{ row.odeme_tarihi | tarih }}</td><td>{{ row.odeme_yontemi }}</td>
+                                <td>{{ row.aciklama or "—" }}</td><td class="amount">{{ row.tutar | para }}</td>
+                                <td><div class="detail-actions">
+                                    <a class="button button-secondary" href="/odeme/{{ row.odeme_id }}/duzenle">Düzenle</a>
+                                    <form method="post" action="/odeme/{{ row.odeme_id }}/sil"
+                                          onsubmit="return confirm('Bu ödeme kaydı silinsin mi?');">
+                                        <button class="button-secondary" type="submit">Sil</button>
+                                    </form>
+                                </div></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}<p class="empty">Bu servis için henüz ödeme kaydı yok.</p>{% endif %}
+        {{ footer(odemeler | length) }}
+    </section>
+    <section class="card workspace-section">
+        <h2>Servis hesap özeti</h2>
+        {% if servis.gerceklesen_tutar is not none %}
+            <dl class="info-grid">
+                {{ info("Gerçekleşen servis tutarı", servis.gerceklesen_tutar | para) }}
+                {{ info("Toplam ödeme", toplam_odeme | para) }}
+                {{ info("Kalan borç", ([servis.gerceklesen_tutar - toplam_odeme, 0] | max) | para) }}
+            </dl>
+        {% else %}<p>Tutar henüz belirlenmedi.</p>{% endif %}
+    </section>
+{% endif %}
+{% endblock %}

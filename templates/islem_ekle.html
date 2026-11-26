@@ -1,95 +1,36 @@
-<!DOCTYPE html>
-<html lang="tr">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>İşlem Ekle</title>
-<link rel="stylesheet" href="/static/tema.css"></head>
-
-<body>
-
-    <h1>İşlem Ekle</h1>
-
-    {% if mesaj %}
-        <p>{{ mesaj }}</p>
-    {% endif %}
-
-    <form method="post" action="/islem-ekle">
-
-        <label>Servis:</label>
-
-        <select name="servis_id" required>
-
-            <option value="">Servis seçin</option>
-
-            {% for servis in servisler %}
-
-                <option value="{{ servis.servis_id }}"
-                    {% if secili_servis_id == servis.servis_id %}selected{% endif %}>
-
-                    {{ servis.musteri_adi }} -
-                    {{ servis.plaka }} -
-                    {{ servis.marka }} {{ servis.model }} -
-                    {{ servis.ariza_aciklamasi }}
-
-                </option>
-
-            {% endfor %}
-
-        </select>
-
-        <br><br>
-
-        <label>İşlem Açıklaması:</label>
-        <input type="text" name="islem_aciklamasi" required>
-        <br><br>
-<label for="calisan_id">İşi yapan usta:</label>
-<select id="calisan_id" name="calisan_id" required>
-    <option value="">Usta seçin</option>
-    {% for personel in personeller %}
-        <option value="{{ personel.kullanici_id }}">{{ personel.ad_soyad }}</option>
-    {% endfor %}
-</select>
-        <br><br>
-
-        <label>Durum:</label>
-
-        <select name="durum" required>
-            <option value="Beklemede">Beklemede</option>
-            <option value="Devam Ediyor">Devam Ediyor</option>
-            <option value="Tamamlandi">Tamamlandi</option>
-        </select>
-
-        <br><br>
-
-        <label>Başlangıç Tarihi:</label>
-        <input type="date" name="baslangic_tarihi" required>
-
-        <br><br>
-
-        {% if request.state.finans_yetkisi %}
-    <label>İşçilik Ücreti:</label>
-    <input type="number" name="iscilik_ucreti" step="0.01">
-{% endif %}
-
-        <br><br>
-
-        <label>İşlem Notları:</label>
-        <input type="text" name="islem_notlari">
-
-        <br><br>
-
-        {% include "islem_parca_formu.html" %}
-
-        <button type="submit">İşlem Ekle</button>
-
-    </form>
-
-    <br>
-
-    <a href="/">Ana Sayfa</a>
-
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-
-</html>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import status_options %}
+{% set page_title = "Yeni işlem" %}
+{% set page_section = "islemler" %}
+{% set page_description = "Servise yapılan işi, işi yapan ustayı ve değiştirilen parçaları ekle." %}
+{% set back_url = "/servis/" ~ secili_servis_id if secili_servis_id else "/islemler" %}
+{% set back_label = "Servis detayına dön" if secili_servis_id else "İşlemlere dön" %}
+{% block content %}
+<form class="form-card" action="/islem-ekle" method="post">
+    <div class="form-fields">
+        <label class="full-width">Servis
+            <select name="servis_id" required>
+                <option value="">Servis seçin</option>
+                {% for servis in servisler %}
+                    <option value="{{ servis.servis_id }}"{% if secili_servis_id == servis.servis_id %} selected{% endif %}>
+                        {{ servis.plaka }} · {{ servis.musteri_adi }} · {{ servis.ariza_aciklamasi or "Servis #" ~ servis.servis_id }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="full-width">İşlem açıklaması<input type="text" name="islem_aciklamasi" required></label>
+        <label>İşi yapan usta
+            <select name="calisan_id" required>
+                <option value="">Usta seçin</option>
+                {% for personel in personeller %}<option value="{{ personel.kullanici_id }}">{{ personel.ad_soyad }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Durum<select name="durum" required>{{ status_options() }}</select></label>
+        <label>Başlangıç tarihi<input type="date" name="baslangic_tarihi" required></label>
+        {% if request.state.finans_yetkisi %}<label>İşçilik ücreti (TL)<input type="number" name="iscilik_ucreti" step="0.01"></label>{% endif %}
+        <label class="full-width">İşlem notları<textarea name="islem_notlari"></textarea></label>
+    </div>
+    {% include "islem_parca_formu.html" %}
+    <button type="submit">İşlemi kaydet</button>
+</form>
+{% endblock %}

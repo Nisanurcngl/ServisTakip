@@ -1,0 +1,87 @@
+{% from "simgeler.html" import icon %}
+{% macro action(href, label, symbol="plus") -%}
+    <a class="button" href="{{ href }}">{{ icon(symbol, 19) }}{{ label }}</a>
+{%- endmacro %}
+
+{% macro record_name(symbol, title, subtitle="", href="") -%}
+    <div class="record-name">
+        <span class="record-icon">{{ icon(symbol, 19) }}</span>
+        <div>
+            {% if href %}<a class="record-link" href="{{ href }}">{{ title or "—" }}</a>
+            {% else %}<strong>{{ title or "—" }}</strong>{% endif %}
+            {% if subtitle %}<small>{{ subtitle }}</small>{% endif %}
+        </div>
+    </div>
+{%- endmacro %}
+
+{% macro row_link(href, label) -%}
+    <td class="record-open"><a class="icon-button" href="{{ href }}" aria-label="{{ label }}" title="{{ label }}">{{ icon("arrow", 17) }}</a></td>
+{%- endmacro %}
+
+{% macro status(value) -%}
+    {% set code, label = kayit_durumu(value) %}
+    <span class="status-pill status-{{ code }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro toolbar(count, options, label, search_label, q="", search_action="", all_label="Tümü", selected="") -%}
+    <div class="list-toolbar">
+        {% if search_action %}<form class="list-search" action="{{ search_action }}" method="get">
+        {% else %}<div class="list-search">{% endif %}
+            <label class="search-field">
+                {{ icon("search", 19) }}
+                <span class="sr-only">{{ search_label }}</span>
+                <input type="search" name="q" value="{{ q }}" placeholder="{{ search_label }}"
+                       {% if not search_action %}data-record-search{% endif %}>
+            </label>
+            {% if search_action %}
+                <button class="button button-secondary" type="submit">Ara</button>
+                {% if q %}<a class="text-link" href="{{ search_action }}">Temizle</a>{% endif %}
+            {% endif %}
+        {% if search_action %}</form>{% else %}</div>{% endif %}
+        <div class="list-tools">
+            <label>
+                <span class="sr-only">{{ label }}</span>
+                <select data-record-filter aria-label="{{ label }}">
+                    <option value="">{{ all_label }}</option>
+                    {% for value, text in options %}<option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ text }}</option>{% endfor %}
+                </select>
+            </label>
+            <span class="list-count" aria-live="polite"><span data-record-count>{{ count }}</span> kayıt</span>
+        </div>
+    </div>
+{%- endmacro %}
+
+{% macro footer(count) -%}
+    <footer class="list-footer">
+        <span>Toplam {{ count }} kayıt</span>
+        <span>{{ icon("refresh", 14) }} Güncel veritabanı kayıtları</span>
+    </footer>
+{%- endmacro %}
+
+{% macro empty_row(colspan, message) -%}
+    <tr data-record-empty hidden><td colspan="{{ colspan }}" class="empty">{{ message }}</td></tr>
+{%- endmacro %}
+
+{% macro info(label, value) -%}
+    <div class="info-item"><dt class="label">{{ label }}</dt><dd>{{ value if value is not none and value != "" else "—" }}</dd></div>
+{%- endmacro %}
+
+{% macro status_options(current="", include_delivery=false) -%}
+    {% set code, label = kayit_durumu(current) %}
+    {% if current and label == current and current not in durumlar.values() %}
+        <option value="{{ current }}" selected>{{ current }}</option>
+    {% endif %}
+    {% for value, key in [("Beklemede", "wait"), ("İşlemde", "progress"), ("Tamamlandı", "done"), ("Teslim Edildi", "delivered")] %}
+        {% if include_delivery or key != "delivered" %}
+            <option value="{{ current if current and key == code and label == durumlar[key] else value }}"
+                    {% if key == code and label == durumlar[key] %}selected{% endif %}>{{ durumlar[key] }}</option>
+        {% endif %}
+    {% endfor %}
+{%- endmacro %}
+
+{% macro payment_methods(current="") -%}
+    {% set methods = ["Nakit", "Havale/EFT", "Kredi Kartı"] %}
+    <option value="">Seçin</option>
+    {% if current and current not in methods %}<option selected>{{ current }}</option>{% endif %}
+    {% for method in methods %}<option{% if method == current %} selected{% endif %}>{{ method }}</option>{% endfor %}
+{%- endmacro %}

@@ -1,53 +1,39 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Müşteriler</title>
-<link rel="stylesheet" href="/static/tema.css"></head>
-
-<body>
-    <a class="button" href="/">← Ana Sayfaya Dön</a>
-    <h1>Müşteri Listesi</h1>
-
-    <table border="1">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Müşteri Adı</th>
-                <th>Telefon</th>
-                <th>E-posta</th>
-                <th>Adres</th>
-                <th>Vergi No</th>
-                <th>Müşteri Tipi</th>
-                <th>Kayıt Tarihi</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for musteri in musteriler %}
-            <tr>
-                <td>
-    <a href="/musteri/{{ musteri.musteri_id }}">
-        {{ musteri.musteri_adi }}
-    </a>
-</td>
-                <td>{{ musteri.musteri_adi }}</td>
-                <td>{{ musteri.telefon }}</td>
-                <td>{{ musteri.eposta }}</td>
-                <td>{{ musteri.adres }}</td>
-                <td>{{ musteri.vergi_no }}</td>
-                <td>{{ musteri.musteri_tipi }}</td>
-                <td>{{ musteri.kayit_tarihi }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-
-    </table>
-
-    <br>
-
-    <a href="/">Yeni Müşteri Ekle</a>
-
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
-</html>
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import action, toolbar, footer, record_name, row_link, empty_row %}
+{% set page_title = "Müşteriler" %}
+{% set page_section = "musteriler" %}
+{% set page_description = "Müşteri kartlarına, iletişim bilgilerine ve bağlı araçlara ulaş." %}
+{% block actions %}{{ action("/musteri-ekle", "Yeni müşteri ekle") }}{% endblock %}
+{% block content %}
+{% set types = musteriler | map(attribute="musteri_tipi") | reject("none") | reject("equalto", "") | unique | list %}
+{% set options = [] %}
+{% for type in types %}{% set _ = options.append((type, type)) %}{% endfor %}
+<section class="data-card" data-record-list aria-label="Müşteri listesi">
+    {{ toolbar(musteriler | length, options, "Müşteri tipine göre filtrele", "Müşteri adı veya telefon", q, "/musteriler") }}
+    <div class="table-scroll" role="region" aria-label="Müşteri kayıtları" tabindex="0">
+        <table aria-label="Müşteri kayıtları">
+            <thead><tr>
+                <th scope="col">Müşteri</th><th scope="col">Telefon</th><th scope="col">E-posta</th>
+                <th scope="col">Adres</th><th scope="col">Vergi no</th><th scope="col">Müşteri tipi</th>
+                <th scope="col">Kayıt tarihi</th><th scope="col"><span class="sr-only">Detay</span></th>
+            </tr></thead>
+            <tbody>
+                {% for row in musteriler %}
+                    {% set href = "/musteri/" ~ row.musteri_id %}
+                    <tr data-record data-group="{{ row.musteri_tipi or '' }}">
+                        <td>{{ record_name("people", row.musteri_adi, "#" ~ row.musteri_id, href) }}</td>
+                        <td class="nowrap">{{ row.telefon or "—" }}</td><td>{{ row.eposta or "—" }}</td>
+                        <td>{{ row.adres or "—" }}</td><td>{{ row.vergi_no or "—" }}</td>
+                        <td>{{ row.musteri_tipi or "—" }}</td><td class="nowrap">{{ row.kayit_tarihi | tarih }}</td>
+                        {{ row_link(href, row.musteri_adi ~ " müşteri kartını aç") }}
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="empty">{{ "Aramayla eşleşen müşteri yok." if q else "Henüz müşteri kaydı yok." }}</td></tr>
+                {% endfor %}
+                {% if musteriler %}{{ empty_row(8, "Filtreye uyan müşteri yok.") }}{% endif %}
+            </tbody>
+        </table>
+    </div>
+    {{ footer(musteriler | length) }}
+</section>
+{% endblock %}
