@@ -645,7 +645,7 @@ def arac_ekle(
 
     return RedirectResponse(url=f"/arac/{arac_id}", status_code=303)
 @app.get("/servis-ekle")
-def servis_ekle_sayfasi(request: Request):
+def servis_ekle_sayfasi(request: Request, arac_id: int | None = None):
 
     sql = text("""
         SELECT
@@ -664,12 +664,13 @@ def servis_ekle_sayfasi(request: Request):
         result = connection.execute(sql)
         araclar = result.mappings().all()
 
+    if arac_id is not None and not any(arac["arac_id"] == arac_id for arac in araclar):
+        raise HTTPException(status_code=404, detail="Araç bulunamadı.")
+
     return templates.TemplateResponse(
         request=request,
         name="servis_ekle.html",
-        context={
-            "araclar": araclar
-        }
+        context={"araclar": araclar, "secili_arac_id": arac_id},
     )
 
 

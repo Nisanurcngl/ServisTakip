@@ -1,10 +1,11 @@
 {% extends "calisma_alani.html" %}
-{% from "bilesenler.html" import info, status, record_name, row_link, footer %}
+{% from "bilesenler.html" import action, info, status, record_name, row_link, footer %}
 {% set page_title = arac.plaka %}
 {% set page_section = "araclar" %}
 {% set page_description = [arac.marka, arac.model] | reject("none") | join(" ") %}
 {% set back_url = "/arac-ara" %}
 {% set back_label = "Araçlara dön" %}
+{% block actions %}{{ action("/servis-ekle?arac_id=" ~ arac.arac_id, "Bu araca servis aç") }}{% endblock %}
 {% block content %}
 <section class="card">
     <h2>Araç bilgileri</h2>

@@ -3,8 +3,8 @@
 {% set page_title = "Yeni servis aç" %}
 {% set page_section = "servisler" %}
 {% set page_description = "Araç, giriş tarihi, arıza ve yapılacak işleri kaydet." %}
-{% set back_url = "/servisler" %}
-{% set back_label = "Servislere dön" %}
+{% set back_url = "/arac/" ~ secili_arac_id if secili_arac_id else "/servisler" %}
+{% set back_label = "Araç kartına dön" if secili_arac_id else "Servislere dön" %}
 {% block content %}
 {% if mesaj %}
     <p class="form-notice" role="status">{{ mesaj }} <a href="/servis/{{ yeni_servis_id }}">Servis detayını aç</a></p>
@@ -15,7 +15,11 @@
             <label class="full-width">Araç
                 <select name="arac_id" required>
                     <option value="">Araç seçin</option>
-                    {% for arac in araclar %}<option value="{{ arac.arac_id }}">{{ arac.plaka }} · {{ arac.musteri_adi }} · {{ arac.marka }} {{ arac.model }}</option>{% endfor %}
+                    {% for arac in araclar %}
+                        <option value="{{ arac.arac_id }}"{% if arac.arac_id == secili_arac_id %} selected{% endif %}>
+                            {{ arac.plaka }} · {{ arac.musteri_adi }} · {{ arac.marka }} {{ arac.model }}
+                        </option>
+                    {% endfor %}
                 </select>
             </label>
             <label>Servise giriş tarihi<input type="date" name="servise_giris_tarihi" required></label>
