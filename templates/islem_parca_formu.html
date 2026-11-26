@@ -1,0 +1,57 @@
+{% macro alanlar(parca) %}
+    <div class="islem-parca-satiri">
+        <label>
+            Sökülen parça
+            <input type="text" name="sokulen_parca" maxlength="150"
+                   value="{{ parca.sokulen_parca or '' }}">
+        </label>
+        <label>
+            Takılan parça
+            <input type="text" name="takilan_parca" maxlength="150"
+                   value="{{ parca.takilan_parca or '' }}">
+        </label>
+        <label>
+            Takılan parçanın markası
+            <input type="text" name="takilan_parca_markasi" maxlength="100"
+                   value="{{ parca.takilan_parca_markasi or '' }}">
+        </label>
+        <button type="button" class="islem-parca-kaldir">Satırı kaldır</button>
+    </div>
+{% endmacro %}
+
+<fieldset class="islem-parca-formu" id="islem-parca-formu">
+    <legend>Değiştirilen parçalar</legend>
+    <input type="hidden" name="parca_formu_gonderildi" value="1">
+
+    <div class="islem-parca-satirlari">
+        {% for parca in parca_satirlari | default([]) %}
+            {{ alanlar(parca) }}
+        {% endfor %}
+    </div>
+
+    <button type="button" class="islem-parca-ekle">+ Parça satırı ekle</button>
+    <template>{{ alanlar({}) }}</template>
+</fieldset>
+
+<script>
+    (() => {
+        const form = document.getElementById("islem-parca-formu");
+        const satirlar = form.querySelector(".islem-parca-satirlari");
+        const ekle = form.querySelector(".islem-parca-ekle");
+        const sablon = form.querySelector("template");
+
+        ekle.addEventListener("click", () => {
+            const satir = sablon.content.firstElementChild.cloneNode(true);
+            satirlar.append(satir);
+            satir.querySelector("input").focus();
+        });
+
+        satirlar.addEventListener("click", (event) => {
+            const dugme = event.target.closest(".islem-parca-kaldir");
+            if (dugme) {
+                dugme.closest(".islem-parca-satiri").remove();
+                ekle.focus();
+            }
+        });
+    })();
+</script>

@@ -712,6 +712,59 @@ def islem_ekle_sayfasi(
             "personeller": personeller,
         }
     )
+def parca_satirlarini_al(
+    sokulen_parca: list[str] = Form(default_factory=list),
+    takilan_parca: list[str] = Form(default_factory=list),
+    takilan_parca_markasi: list[str] = Form(default_factory=list),
+) -> list[dict[str, str | None]]:
+    if not len(sokulen_parca) == len(takilan_parca) == len(takilan_parca_markasi):
+        raise HTTPException(status_code=422, detail="Parça satırları eksik gönderildi.")
+
+    parcalar = []
+    for sokulen, takilan, marka in zip(sokulen_parca, takilan_parca, takilan_parca_markasi):
+        sokulen, takilan, marka = sokulen.strip(), takilan.strip(), marka.strip()
+        if marka and not takilan:
+            raise HTTPException(
+                status_code=422,
+                detail="Marka girilen satırda takılan parçanın adını da yazın.",
+            )
+        if not (sokulen or takilan):
+            continue
+        for deger, sinir in ((sokulen, 150), (takilan, 150), (marka, 100)):
+            if len(deger.encode("utf-16-le")) > sinir * 2:
+                raise HTTPException(status_code=422, detail="Parça bilgisi çok uzun.")
+        parcalar.append({
+            "sokulen_parca": sokulen or None,
+            "takilan_parca": takilan or None,
+            "takilan_parca_markasi": marka or None,
+        })
+    return parcalar
+
+
+def islem_parcalarini_ekle(connection, islem_id, parcalar):
+    if not parcalar:
+        return
+
+    connection.execute(
+        text("""
+            INSERT INTO dbo.ISLEM_PARCA (
+                islem_id, sokulen_parca, takilan_parca, takilan_parca_markasi
+            )
+            VALUES (
+                :islem_id, :sokulen_parca, :takilan_parca, :takilan_parca_markasi
+            );
+        """),
+        [{"islem_id": islem_id, **parca} for parca in parcalar],
+    )
+
+
+def islem_parcalarini_sil(connection, islem_id):
+    connection.execute(
+        text("DELETE FROM dbo.ISLEM_PARCA WHERE islem_id = :islem_id;"),
+        {"islem_id": islem_id},
+    )
+
+
 @app.post("/islem-ekle")
 def islem_ekle(
     request: Request,
@@ -723,6 +776,7 @@ def islem_ekle(
     iscilik_ucreti: Decimal | None = Form(None),
     islem_notlari: str = Form(""),
     finans_alanlari: frozenset[str] = Depends(finans_formu),
+    parcalar: list[dict[str, str | None]] = Depends(parca_satirlarini_al),
 ):
 
     sql = text("""
@@ -765,9 +819,10 @@ def islem_ekle(
             {"calisan_id": calisan_id},
         ).scalar_one_or_none()
 
-    if personel_var is None:
-            raise HTTPException(status_code=422, detail="Aktif bir usta seçin.")    
-    result = connection.execute(
+        if personel_var is None:
+            raise HTTPException(status_code=422, detail="Aktif bir usta seçin.")
+
+        islem_id = connection.execute(
             sql,
             {
                 "servis_id": servis_id,
@@ -777,11 +832,10 @@ def islem_ekle(
                 "kaydeden_kullanici_id": request.session["kullanici_id"],
                 "baslangic_tarihi": baslangic_tarihi,
                 "iscilik_ucreti": iscilik_ucreti,
-                "islem_notlari": islem_notlari if islem_notlari else None,
-            }
-        )
-
-    islem_id = result.scalar_one()
+                "islem_notlari": islem_notlari or None,
+            },
+        ).scalar_one()
+        islem_parcalarini_ekle(connection, islem_id, parcalar)
 
     return RedirectResponse(
         url=f"/servis/{servis_id}",
@@ -854,6 +908,22 @@ def servis_detay(request: Request, servis_id: int):
 
         islemler = islem_result.mappings().all()
 
+        islem_parcalari = {}
+        if islemler:
+            parcalar = connection.execute(
+                text("""
+                    SELECT p.islem_id, p.sokulen_parca, p.takilan_parca,
+                           p.takilan_parca_markasi
+                    FROM dbo.ISLEM_PARCA AS p
+                    JOIN dbo.ISLEM AS i ON i.islem_id = p.islem_id
+                    WHERE i.servis_id = :servis_id
+                    ORDER BY p.islem_parca_id;
+                """),
+                {"servis_id": servis_id},
+            ).mappings()
+            for parca in parcalar:
+                islem_parcalari.setdefault(parca["islem_id"], []).append(parca)
+
         odeme_sql = text("""
             SELECT
                 odeme_id,
@@ -903,6 +973,7 @@ def servis_detay(request: Request, servis_id: int):
                         context={
             "servis": gorunur_kayit(request, servis),
             "islemler": [gorunur_kayit(request, i) for i in islemler],
+            "islem_parcalari": islem_parcalari,
             "odemeler": odemeler,
             "mudahaleler": mudahaleler,
             "toplam_odeme": toplam_odeme
@@ -1100,18 +1171,25 @@ def islem_duzenle_sayfasi(request: Request, islem_id: int):
         )
 
         islem = result.mappings().first()
+        if islem is None:
+            raise HTTPException(status_code=404, detail="İşlem bulunamadı.")
 
-    if not islem:
-        raise HTTPException(
-            status_code=404,
-            detail="İşlem bulunamadı."
-        )
+        parca_satirlari = connection.execute(
+            text("""
+                SELECT sokulen_parca, takilan_parca, takilan_parca_markasi
+                FROM dbo.ISLEM_PARCA
+                WHERE islem_id = :islem_id
+                ORDER BY islem_parca_id;
+            """),
+            {"islem_id": islem_id},
+        ).mappings().all()
 
     return templates.TemplateResponse(
         request=request,
         name="islem_duzenle.html",
-                context={
-            "islem": gorunur_kayit(request, islem)
+        context={
+            "islem": gorunur_kayit(request, islem),
+            "parca_satirlari": parca_satirlari,
         }
     )
 
@@ -1125,7 +1203,9 @@ def islem_guncelle(
     bitis_tarihi: str = Form(""),
     iscilik_ucreti: Decimal | None = Form(None),
     islem_notlari: str = Form(""),
+    parca_formu_gonderildi: bool = Form(False),
     finans_alanlari: frozenset[str] = Depends(finans_formu),
+    parcalar: list[dict[str, str | None]] = Depends(parca_satirlarini_al),
 ):
 
     sql = text("""
@@ -1138,11 +1218,12 @@ def islem_guncelle(
             iscilik_ucreti = CASE WHEN :iscilik_gonderildi = 1
                 THEN :iscilik_ucreti ELSE iscilik_ucreti END,
             islem_notlari = :islem_notlari
+        OUTPUT INSERTED.servis_id
         WHERE islem_id = :islem_id;
     """)
 
     with engine.begin() as connection:
-        connection.execute(
+        servis_id = connection.execute(
             sql,
             {
                 "islem_id": islem_id,
@@ -1151,37 +1232,44 @@ def islem_guncelle(
                 "baslangic_tarihi": baslangic_tarihi,
                 "bitis_tarihi": bitis_tarihi,
                 "iscilik_ucreti": iscilik_ucreti,
-                                "iscilik_gonderildi": int("iscilik_ucreti" in finans_alanlari),
-                "islem_notlari": islem_notlari
-            }
-        )
+                "iscilik_gonderildi": int("iscilik_ucreti" in finans_alanlari),
+                "islem_notlari": islem_notlari,
+            },
+        ).scalar_one_or_none()
 
-    return RedirectResponse(
-        url="/servis/2",
-        status_code=303
-    )
+        if servis_id is None:
+            raise HTTPException(status_code=404, detail="İşlem bulunamadı.")
+
+        if parca_formu_gonderildi or parcalar:
+            islem_parcalarini_sil(connection, islem_id)
+            islem_parcalarini_ekle(connection, islem_id, parcalar)
+
+    return RedirectResponse(url=f"/servis/{servis_id}", status_code=303)
 
 
 @app.post("/islem/{islem_id}/sil")
 def islem_sil(islem_id: int, request: Request):
     patron_kontrol(request)
 
-    sql = text("""
-        DELETE FROM dbo.ISLEM
-        WHERE islem_id = :islem_id;
-    """)
-
     with engine.begin() as connection:
+        servis_id = connection.execute(
+            text("""
+                SELECT servis_id
+                FROM dbo.ISLEM WITH (UPDLOCK, HOLDLOCK)
+                WHERE islem_id = :islem_id;
+            """),
+            {"islem_id": islem_id},
+        ).scalar_one_or_none()
+        if servis_id is None:
+            raise HTTPException(status_code=404, detail="İşlem bulunamadı.")
+
+        islem_parcalarini_sil(connection, islem_id)
         connection.execute(
-            sql,
-            {"islem_id": islem_id}
+            text("DELETE FROM dbo.ISLEM WHERE islem_id = :islem_id;"),
+            {"islem_id": islem_id},
         )
 
-    return RedirectResponse(
-        url="/servis/2",
-        status_code=303
-    )
-
+    return RedirectResponse(url=f"/servis/{servis_id}", status_code=303)
 
 
 @app.get("/odeme-ekle", response_class=HTMLResponse)

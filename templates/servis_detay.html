@@ -242,7 +242,27 @@
 
                 <tr>
                     <td>{{ islem.islem_id }}</td>
-                    <td>{{ islem.islem_aciklamasi }}</td>
+                    <td>
+                        {{ islem.islem_aciklamasi }}
+                        {% set parcalar = islem_parcalari.get(islem.islem_id, []) %}
+                        {% if parcalar %}
+                            <ul class="islem-parca-listesi">
+                                {% for parca in parcalar %}
+                                    <li>
+                                        {% if parca.sokulen_parca %}
+                                            <span><strong>Sökülen</strong> {{ parca.sokulen_parca }}</span>
+                                        {% endif %}
+                                        {% if parca.takilan_parca %}
+                                            <span><strong>Takılan</strong> {{ parca.takilan_parca }}</span>
+                                            {% if parca.takilan_parca_markasi %}
+                                                <span><strong>Marka</strong> {{ parca.takilan_parca_markasi }}</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </td>
                     <td>{{ islem.usta_adi or "Bilinmiyor" }}</td>
 <td>{{ islem.kaydeden_adi or "Bilinmiyor" }}</td>
                     <td>{{ islem.durum }}</td>
