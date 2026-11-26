@@ -60,6 +60,11 @@
     --status-done-text: #32634A;
     --status-delivered: #ECEFEC;
     --status-delivered-text: #4F6058;
+    --login-overlay-top: rgb(18 42 32 / 40%);
+    --login-overlay-bottom: rgb(18 42 32 / 55%);
+    --login-shadow: 0 2px 14px rgb(18 42 32 / 75%);
+    --login-error-surface: #F8EBE8;
+    --login-error-text: #8D3F36;
 
     --radius: 14px;
     --radius-small: 9px;
@@ -79,6 +84,9 @@
     --drawer-duration: 280ms;
     --drawer-easing: cubic-bezier(.2, .7, .25, 1);
     --drawer-overlay: rgb(26 44 36 / 48%);
+    --login-max-width: 440px;
+    --login-strip-height: 200px;
+    --login-lock-size: 54px;
     --content-width: 100rem;
     --touch: 44px;
     --page-padding: clamp(var(--space-4), 3vw, var(--space-10));
@@ -313,14 +321,14 @@ button:hover, .button:hover { background: var(--brand-hover); color: var(--surfa
 }
 .sidebar-close.icon-button:hover { background: var(--sidebar-active); }
 
-.card, .data-card, .form-card, .metric, .login-card, .kapak-giris, .kapak-hizmetler {
+.card, .data-card, .form-card, .metric, .kapak-giris, .kapak-hizmetler {
     min-width: 0;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--shadow);
 }
-.card, .form-card, .metric, .login-card, .kapak-hizmetler { padding: var(--space-5); }
+.card, .form-card, .metric, .kapak-hizmetler { padding: var(--space-5); }
 .workspace-section { margin-top: var(--space-5); }
 .panel-title { flex-wrap: wrap; padding: var(--space-4) var(--space-5); }
 .list-toolbar { flex-wrap: wrap; padding: var(--space-5); }
@@ -450,13 +458,166 @@ textarea { min-height: 6rem; resize: vertical; }
 .mudahale-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-block: var(--space-4); }
 .mudahale-form label { display: grid; gap: var(--space-1); }
 
-body.giris-sayfasi { display: grid; place-items: center; min-height: 100svh; padding: var(--space-4); }
-.login-card { width: min(100%, 27rem); padding: var(--space-8); }
-.login-brand { margin-bottom: var(--space-4); font-weight: 750; }
-.login-card form { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
-.login-card form button { margin-top: var(--space-2); }
-.login-kapak-link { display: block; margin-top: var(--space-4); text-align: center; }
-.ana-sayfa-kisayol { display: inline-block; padding: var(--space-2); }
+.giris-sayfasi { min-height: 100svh; background: var(--surface); }
+.login-visual {
+    position: relative;
+    isolation: isolate;
+    min-height: var(--login-strip-height);
+    display: grid;
+    background: var(--brand);
+    color: var(--surface);
+}
+.login-photo, .login-visual::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.login-photo { z-index: -2; object-fit: cover; object-position: center; }
+.login-visual::after {
+    z-index: -1;
+    content: "";
+    background: linear-gradient(to top, var(--login-overlay-bottom), var(--login-overlay-top));
+}
+.login-visual-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    text-shadow: var(--login-shadow);
+}
+.login-brand { align-self: flex-start; }
+.login-brand:hover { color: var(--surface); }
+.login-brand:focus-visible { outline-color: var(--surface); }
+.login-brand strong, .login-brand small {
+    display: block;
+    color: inherit;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+}
+.login-brand strong { line-height: 1.15; }
+.login-brand small { font-size: .69rem; }
+.login-brand .marka-isareti { color: var(--accent-light); background: var(--brand); text-shadow: none; }
+.login-story .page-eyebrow { color: var(--surface); }
+.login-slogan {
+    font-size: clamp(1.55rem, 5.5vw, 2.1rem);
+    font-weight: 750;
+    line-height: 1.13;
+    letter-spacing: -.04em;
+}
+.login-slogan span { display: block; }
+.login-summary { display: none; }
+.login-form-area {
+    display: flex;
+    min-width: 0;
+    padding: clamp(var(--space-5), 4vw, var(--space-10));
+}
+.login-content { width: min(100%, var(--login-max-width)); margin: auto; }
+.login-lock {
+    display: grid;
+    place-items: center;
+    width: var(--login-lock-size);
+    height: var(--login-lock-size);
+    margin-bottom: var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface-muted);
+    color: var(--brand);
+}
+.login-content h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.login-intro { margin-top: var(--space-3); color: var(--muted); }
+.login-form { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
+.login-field { display: grid; min-width: 0; gap: var(--space-1); }
+.login-input {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--login-lock-size);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-small);
+    background: var(--surface-muted);
+    color: var(--muted);
+}
+.login-input:focus-within { border-color: var(--brand); outline: 1px solid var(--brand); }
+.login-input:has([aria-invalid="true"]) { border-color: var(--login-error-text); }
+.login-input input {
+    flex: 1;
+    width: 100%;
+    padding-inline: 0;
+    border: none;
+    background: transparent;
+    outline: none;
+}
+.login-visibility.icon-button {
+    flex: 0 0 var(--touch);
+    margin-inline-end: calc(-1 * var(--space-2));
+    padding: 0;
+    background: transparent;
+}
+.login-visibility.icon-button:hover { background: var(--line); }
+.login-visibility:focus-visible { outline-offset: -3px; }
+.login-error {
+    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-small);
+    background: var(--login-error-surface);
+    color: var(--login-error-text);
+    font-size: .88rem;
+}
+.login-submit.button { width: 100%; min-height: var(--login-lock-size); justify-content: space-between; }
+.login-submit:disabled { cursor: wait; background: var(--brand-hover); }
+.login-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: var(--radius-pill);
+}
+.login-links { display: grid; justify-items: start; gap: var(--space-2); margin-top: var(--space-4); font-size: .875rem; }
+.login-links a { display: inline-flex; align-items: center; gap: var(--space-1); }
+.login-links summary { color: var(--brand); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.login-links details p { margin-top: var(--space-2); color: var(--muted); overflow-wrap: anywhere; }
+.login-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .82rem;
+}
+.login-note svg { color: var(--brand); }
+
+@media (min-width: 900px) {
+    .giris-sayfasi {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .login-visual { min-height: 0; }
+    .login-visual-content {
+        justify-content: flex-start;
+        min-height: 0;
+        overflow: auto;
+        padding: clamp(var(--space-6), 4vw, var(--space-12));
+    }
+    .login-story { margin-block: auto; }
+    .login-slogan { font-size: clamp(2.2rem, 4.2vw, 4.6rem); }
+    .login-summary { display: block; max-width: 29ch; margin-top: var(--space-4); }
+    .login-form-area { min-height: 0; overflow: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .login-spinner { animation: login-spin .7s linear infinite; }
+    .login-submit { transition: background-color .16s ease; }
+}
+@keyframes login-spin { to { transform: rotate(1turn); } }
+
 .container { width: min(73rem, calc(100% - var(--space-8))); margin-inline: auto; }
 .kapak-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-block: var(--space-3); padding: var(--space-3) var(--space-4); }
 .kapak-ust small { display: block; }
