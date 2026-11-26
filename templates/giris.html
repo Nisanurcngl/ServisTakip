@@ -1,117 +1,37 @@
-```html
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ServisTakip | Giriş</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #f1f5f9;
-            font-family: Arial, sans-serif;
-        }
-
-        .login-card {
-            width: 90%;
-            max-width: 400px;
-            padding: 35px;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-        }
-
-        h1 {
-            margin-bottom: 8px;
-            color: #17324d;
-            text-align: center;
-        }
-
-        .subtitle {
-            margin-bottom: 28px;
-            color: #64748b;
-            text-align: center;
-        }
-
-        label {
-            display: block;
-            margin: 16px 0 7px;
-            color: #334155;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 24px;
-            padding: 13px;
-            border: none;
-            border-radius: 8px;
-            background: #17324d;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #254b70;
-        }
-
-        .error {
-            margin-top: 15px;
-            color: #b91c1c;
-            text-align: center;
-        }
-    </style>
-<link rel="stylesheet" href="/static/tema.css"></head>
-
-<body>
-    <div class="login-card">
-        <h1>ServisTakip</h1>
-        <p class="subtitle">KARAMAN OTOMOTİV</p>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giriş | ServisTakip</title>
+    <link rel="stylesheet" href="/static/tema.css">
+</head>
+<body class="giris-sayfasi">
+    <main class="login-card">
+        <div class="login-brand">
+            <span class="marka-isareti" aria-hidden="true">K</span>
+            <span>Karaman Otomotiv</span>
+        </div>
+        <h1>ServisTakip’e giriş</h1>
 
         <form action="/giris" method="post">
             <label for="kullanici_adi">Kullanıcı adı</label>
-            <input
-                type="text"
-                id="kullanici_adi"
-                name="kullanici_adi"
-                autocomplete="username"
-                required
-            >
+            <input id="kullanici_adi" name="kullanici_adi" type="text"
+                   autocomplete="username" required>
 
             <label for="sifre">Şifre</label>
-            <input
-                type="password"
-                id="sifre"
-                name="sifre"
-                autocomplete="current-password"
-                required
-            >
+            <input id="sifre" name="sifre" type="password"
+                   autocomplete="current-password" required>
 
-            <button type="submit">Giriş Yap</button>
+            {% if hata %}
+                <p class="error" role="alert">{{ hata }}</p>
+            {% endif %}
+
+            <button type="submit">Giriş yap</button>
         </form>
-
-        {% if hata %}
-            <p class="error">{{ hata }}</p>
-        {% endif %}
-    </div>
-{% if request.session.get("kullanici_id") and request.url.path != "/" %}<a class="ana-sayfa-kisayol" href="/"><span aria-hidden="true">⌂</span> Ana Sayfa</a>{% endif %}</body>
+    </main>
+    {% if request.session.get("kullanici_id") %}
+        <a class="ana-sayfa-kisayol" href="/">Ana Sayfa</a>
+    {% endif %}
+</body>
 </html>
-```

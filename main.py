@@ -9,11 +9,13 @@ from database import engine
 import os
 from decimal import Decimal
 from datetime import date
+from pathlib import Path
 from typing import Literal
 
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+project_directory = Path(__file__).resolve().parent
 password_hash = PasswordHash.recommended()
 
 app = FastAPI()
@@ -68,11 +70,11 @@ app.add_middleware(
 
 app.mount(
     "/static",
-    StaticFiles(directory=r"C:\Users\nisa.cingilli\ServisTakip\static"),
+    StaticFiles(directory=project_directory / "static"),
     name="static"
 )
 
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=project_directory / "templates")
 
 
 
