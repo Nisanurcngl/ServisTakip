@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!requirements-deploy.txt
+!main.py
+!database.py
+!kullanici_olustur.py
+!calisan_olustur.py
+!muhasebe_olustur.py
+!templates/
+!templates/*.html
+!static/
+!static/*.css
+!static/*.jpg
+!database/
+database/**
+!database/deneme_semasi.sql
