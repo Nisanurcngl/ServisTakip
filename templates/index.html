@@ -7,7 +7,18 @@
 {% set page_description = "Servis durumlarını, son kayıtları ve günlük işleri takip et." %}
 {% block actions %}{{ action("/servis-ekle", "Yeni servis aç") }}{% endblock %}
 {% block content %}
-<section class="metrics" aria-label="Servis özeti">
+<section class="card quick-tools" aria-label="Hızlı aramalar">
+    <form class="list-search" action="/arac-ara" method="get">
+        <label class="search-field">{{ icon("search", 19) }}<span class="sr-only">Plaka</span><input type="search" name="q" placeholder="Plakayla araç bul" required></label>
+        <button type="submit">Ara</button>
+    </form>
+    <form class="list-search" action="/musteri-ara" method="get">
+        <label class="search-field">{{ icon("search", 19) }}<span class="sr-only">Müşteri adı veya telefon</span><input type="search" name="q" placeholder="Müşteri adı veya telefon" required></label>
+        <button type="submit">Ara</button>
+    </form>
+</section>
+
+<section class="metrics workspace-section" aria-label="Servis özeti">
     <a class="metric" href="/servisler?durum=acik"><small>Açık servis</small><strong>{{ (servis_akisi.progress | length) + (servis_akisi.wait | length) }}</strong></a>
     <a class="metric" href="/servisler?durum=wait"><small>Bekleyen</small><strong>{{ servis_akisi.wait | length }}</strong></a>
     <a class="metric" href="/servisler?durum=kapali"><small>Tamamlanan / teslim edilen</small><strong>{{ (servis_akisi.done | length) + (servis_akisi.delivered | length) }}</strong></a>
@@ -35,20 +46,10 @@
     </section>
 </div>
 
-<section class="card workspace-section quick-tools" aria-label="Hızlı aramalar">
-    <form class="list-search" action="/arac-ara" method="get">
-        <label class="search-field">{{ icon("search", 19) }}<span class="sr-only">Plaka</span><input type="search" name="q" placeholder="Plakayla araç bul" required></label>
-        <button type="submit">Ara</button>
-    </form>
-    <form class="list-search" action="/musteri-ara" method="get">
-        <label class="search-field">{{ icon("search", 19) }}<span class="sr-only">Müşteri adı veya telefon</span><input type="search" name="q" placeholder="Müşteri adı veya telefon" required></label>
-        <button type="submit">Ara</button>
-    </form>
-    <div class="quick-links">
-        {{ action("/arac-ekle", "Araç ekle") }}
-        {{ action("/musteri-ekle", "Müşteri ekle") }}
-        {{ action("/islem-ekle", "İşlem ekle") }}
-    </div>
+<section class="card workspace-section quick-links" aria-label="Hızlı işlemler">
+    {{ action("/arac-ekle", "Araç ekle") }}
+    {{ action("/musteri-ekle", "Müşteri ekle") }}
+    {{ action("/islem-ekle", "İşlem ekle") }}
 </section>
 
 <section class="workspace-section" aria-labelledby="flow-title">
