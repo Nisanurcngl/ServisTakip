@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Şifremi değiştir | ServisTakip</title>
+    <link rel="stylesheet" href="/static/tema.css">
+</head>
+<body>
+    <main class="container workspace-section">
+        <header class="page-heading">
+            <div>
+                <p class="page-eyebrow">Hesabım</p>
+                <h1>Şifremi değiştir</h1>
+                <p class="page-description">
+                    {% if request.state.kullanici.gecici_sifre_son_tarih and not kaydedildi %}
+                        Devam etmek için geçici şifrenizi değiştirin.
+                    {% else %}
+                        Yeni şifreniz en az 12 karakter olmalı.
+                    {% endif %}
+                </p>
+            </div>
+            {% if request.state.kullanici.gecici_sifre_son_tarih and not kaydedildi %}
+                <a class="button button-secondary" href="/cikis">Çıkış yap</a>
+            {% else %}
+                <a class="button button-secondary" href="/">Genel bakışa dön</a>
+            {% endif %}
+        </header>
+        {% if kaydedildi %}
+            <p class="form-notice" role="status">Şifreniz değiştirildi. Bundan sonra yeni şifrenizle giriş yapabilirsiniz.</p>
+        {% else %}
+            <form class="form-card" action="/sifremi-degistir" method="post">
+                {% if hata %}<p class="login-error" role="alert">{{ hata }}</p>{% endif %}
+                <input type="hidden" name="form_anahtari" value="{{ request.session.hesap_form_anahtari }}">
+                <label>{{ "Geçici şifre" if request.state.kullanici.gecici_sifre_son_tarih else "Mevcut şifre" }}
+                    <input type="password" name="mevcut_sifre" autocomplete="current-password" required>
+                </label>
+                <label>Yeni şifre
+                    <input type="password" name="yeni_sifre" autocomplete="new-password" minlength="12" maxlength="128" required>
+                </label>
+                <label>Yeni şifreyi tekrar yazın
+                    <input type="password" name="yeni_sifre_tekrar" autocomplete="new-password" minlength="12" maxlength="128" required>
+                </label>
+                <button type="submit">Şifremi kaydet</button>
+            </form>
+        {% endif %}
+    </main>
+</body>
+</html>

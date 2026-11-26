@@ -1,0 +1,16 @@
+{% extends "calisma_alani.html" %}
+{% set page_title = "Geçici giriş bilgileri" %}
+{% set page_section = "yetkiler" %}
+{% set page_group = "Yönetim" %}
+{% set page_description = "Bu bilgileri yalnızca hesabın sahibiyle, özel olarak paylaşın." %}
+{% set back_url = "/kullanici-yetkileri" %}
+{% set back_label = "Kullanıcı listesine dön" %}
+{% block content %}
+    <section class="form-card" aria-label="Geçici giriş bilgileri">
+        <dl class="info-grid">
+            <div class="info-item"><dt>Kullanıcı adı</dt><dd><code>{{ kullanici_adi }}</code></dd></div>
+            <div class="info-item"><dt>Geçici şifre</dt><dd><code id="gecici-sifre">{{ gecici_sifre }}</code></dd></div>
+        </dl>
+        <p>Şifre {{ sure }} saat geçerli. Çalışan giriş yapınca kendi şifresini belirler. Bu sayfadan ayrıldıktan sonra aynı şifreyi tekrar göremezsiniz.</p>
+    </section>
+{% endblock %}

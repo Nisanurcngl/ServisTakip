@@ -3,22 +3,35 @@
 {% set page_title = "Kullanıcı yetkileri" %}
 {% set page_section = "yetkiler" %}
 {% set page_group = "Yönetim" %}
-{% set page_description = "Kullanıcıların rollerini, hesap durumlarını ve erişim kapsamlarını gör." %}
-{% block actions %}{{ action("#rol-yetkileri", "Rol yetkilerini gör", "shield") }}{% endblock %}
+{% set page_description = "Çalışan ve muhasebe hesaplarını aç, rollerini belirle ve erişimlerini yönet." %}
+{% block actions %}
+    {{ action("/kullanici-yetkileri/yeni", "Kullanıcı ekle") }}
+    <a class="button button-secondary" href="#rol-yetkileri">Rol yetkileri</a>
+{% endblock %}
 {% block content %}
 <section class="data-card" data-record-list aria-label="Kullanıcı listesi">
     {{ toolbar(kullanicilar | length, roller.items(), "Role göre filtrele", "Kullanıcı adı veya ad soyad ara") }}
     <div class="table-scroll" role="region" aria-label="Kullanıcı kayıtları" tabindex="0">
         <table aria-label="Kullanıcı kayıtları">
-            <thead><tr><th scope="col">Kullanıcı</th><th scope="col">Rol</th><th scope="col">Durum</th><th scope="col">Oluşturuldu</th><th scope="col">Erişim</th></tr></thead>
+            <thead><tr><th scope="col">Kullanıcı</th><th scope="col">Rol</th><th scope="col">Durum</th><th scope="col">Oluşturuldu</th><th scope="col">Hesap</th></tr></thead>
             <tbody>
                 {% for row in kullanicilar %}
                     <tr data-record data-group="{{ row.rol }}">
                         <td>{{ record_name("shield", row.ad_soyad, row.kullanici_adi) }}</td>
                         <td>{{ roller.get(row.rol, row.rol) }}</td>
-                        <td><span class="status-pill{{ ' status-done' if row.aktif else '' }}">{{ "Aktif" if row.aktif else "Pasif" }}</span></td>
+                        <td>
+                            <span class="status-pill{{ ' status-done' if row.aktif else '' }}">{{ "Aktif" if row.aktif else "Pasif" }}</span>
+                            {% if row.aktif and row.gecici_sifre_son_tarih %}<small>Şifre değişikliği bekleniyor</small>{% endif %}
+                        </td>
                         <td class="nowrap">{{ row.olusturma_tarihi | tarih }}</td>
-                        <td><a class="text-link" href="#rol-{{ row.rol }}">Rol kapsamı {{ icon("arrow", 15) }}</a></td>
+                        <td>
+                            {% if row.rol in ("calisan", "muhasebe") %}
+                                <a class="text-link" href="/kullanici-yetkileri/{{ row.kullanici_id }}"
+                                   aria-label="{{ row.ad_soyad }} hesabını yönet">Hesabı yönet</a>
+                            {% else %}
+                                <a class="text-link" href="#rol-{{ row.rol }}">Rol kapsamı</a>
+                            {% endif %}
+                        </td>
                     </tr>
                 {% else %}<tr><td colspan="5" class="empty">Henüz kullanıcı kaydı yok.</td></tr>{% endfor %}
                 {% if kullanicilar %}{{ empty_row(5, "Filtreye uyan kullanıcı yok.") }}{% endif %}
@@ -30,7 +43,7 @@
 <section class="card workspace-section" id="rol-yetkileri" aria-labelledby="rol-baslik">
     <h2 id="rol-baslik">Rol yetkileri</h2>
     <dl class="info-grid">
-        <div class="info-item" id="rol-patron"><dt><strong>Patron</strong></dt><dd>Servis kayıtlarını, fiyatları, tahsilatları ve kullanıcı yetkilerini görebilir.</dd></div>
+        <div class="info-item" id="rol-patron"><dt><strong>Patron</strong></dt><dd>Servis kayıtlarını, fiyatları ve tahsilatları görebilir, çalışan ve muhasebe hesaplarını yönetebilir.</dd></div>
         <div class="info-item" id="rol-muhasebe"><dt><strong>Muhasebe</strong></dt><dd>Servis kayıtlarına, fiyatlara ve tahsilatlara erişebilir.</dd></div>
         <div class="info-item" id="rol-calisan"><dt><strong>Çalışan</strong></dt><dd>Araç, müşteri, servis ve işlem kayıtlarına erişebilir. Usta, kalfa ve çırak aynı yetkilere sahiptir.</dd></div>
     </dl>

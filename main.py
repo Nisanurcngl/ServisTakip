@@ -7,6 +7,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from pwdlib import PasswordHash
 from database import engine
 import os
+import re
+from secrets import compare_digest, token_urlsafe
 from decimal import Decimal
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -20,11 +22,18 @@ password_hash = PasswordHash.recommended()
 
 app = FastAPI()
 
+SIFRE_DEGISTIRME_YOLU = "/sifremi-degistir"
+HESAP_YONETIMI_YOLU = "/kullanici-yetkileri"
+GECICI_SIFRE_SAAT = 24
+
+
 def aktif_kullanici(kullanici_id: int):
     with engine.connect() as connection:
         return connection.execute(
             text("""
-                SELECT rol, ad_soyad
+                SELECT rol, ad_soyad, oturum_surumu, gecici_sifre_son_tarih,
+                       CASE WHEN gecici_sifre_son_tarih <= SYSUTCDATETIME()
+                            THEN 1 ELSE 0 END AS gecici_sifre_suresi_doldu
                 FROM dbo.KULLANICI
                 WHERE kullanici_id = :kullanici_id AND aktif = 1
             """),
@@ -46,9 +55,16 @@ async def giris_kontrol(request: Request, call_next):
 
     kullanici = await run_in_threadpool(aktif_kullanici, kullanici_id)
     rol = kullanici["rol"] if kullanici else None
-    if rol not in {"patron", "muhasebe", "calisan"}:
+    if (
+        rol not in ROLLER
+        or request.session.get("oturum_surumu") != kullanici["oturum_surumu"]
+        or kullanici["gecici_sifre_suresi_doldu"]
+    ):
         request.session.clear()
-        return RedirectResponse(url="/giris", status_code=303)
+        return RedirectResponse(url="/giris", status_code=303, headers={"Cache-Control": "no-store"})
+
+    if kullanici["gecici_sifre_son_tarih"] is not None and yol != SIFRE_DEGISTIRME_YOLU:
+        return RedirectResponse(url=SIFRE_DEGISTIRME_YOLU, status_code=303, headers={"Cache-Control": "no-store"})
 
     request.state.kullanici = kullanici
     request.state.rol = rol
@@ -249,7 +265,7 @@ async def giris_sayfasi(request: Request):
         context={"hata": None}
     )
 @app.post("/giris")
-async def giris_yap(
+def giris_yap(
     request: Request,
     kullanici_adi: str = Form(...),
     sifre: str = Form(...)
@@ -257,8 +273,10 @@ async def giris_yap(
     with engine.connect() as connection:
         kullanici = connection.execute(
             text("""
-                SELECT kullanici_id, kullanici_adi, sifre_hash,
-                       ad_soyad, rol, aktif
+                SELECT kullanici_id, sifre_hash, rol, aktif, oturum_surumu,
+                       gecici_sifre_son_tarih,
+                       CASE WHEN gecici_sifre_son_tarih <= SYSUTCDATETIME()
+                            THEN 1 ELSE 0 END AS gecici_sifre_suresi_doldu
                 FROM dbo.KULLANICI
                 WHERE kullanici_adi = :kullanici_adi
             """),
@@ -268,6 +286,7 @@ async def giris_yap(
     if (
         not kullanici
         or not kullanici["aktif"]
+        or kullanici["rol"] not in ROLLER
         or not password_hash.verify(sifre, kullanici["sifre_hash"])
     ):
         return templates.TemplateResponse(
@@ -278,10 +297,18 @@ async def giris_yap(
         )
 
 
-    request.session.clear()
-    request.session["kullanici_id"] = kullanici["kullanici_id"]
-    request.session["rol"] = kullanici["rol"]
-    return RedirectResponse(url="/", status_code=303)
+    if kullanici["gecici_sifre_suresi_doldu"]:
+        return templates.TemplateResponse(
+            request=request,
+            name="giris.html",
+            context={"hata": "Geçici şifrenizin süresi doldu. İşletme yöneticinizden yeni bir şifre isteyin."},
+            status_code=401,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    oturum_ac(request, kullanici["kullanici_id"], kullanici["rol"], kullanici["oturum_surumu"])
+    hedef = SIFRE_DEGISTIRME_YOLU if kullanici["gecici_sifre_son_tarih"] is not None else "/"
+    return RedirectResponse(url=hedef, status_code=303, headers={"Cache-Control": "no-store"})
 
 @app.get("/cikis")
 async def cikis_yap(request: Request):
@@ -294,7 +321,92 @@ def patron_kontrol(request: Request):
             status_code=403,
             detail="Bu işlem için patron yetkisi gerekiyor."
         )
-    FINANS_ALANLARI = {"tahmini_tutar", "gerceklesen_tutar", "iscilik_ucreti"}
+
+
+def oturum_ac(request: Request, kullanici_id: int, rol: str, oturum_surumu: int):
+    request.session.clear()
+    request.session.update(
+        kullanici_id=kullanici_id,
+        rol=rol,
+        oturum_surumu=oturum_surumu,
+        hesap_form_anahtari=token_urlsafe(32),
+    )
+
+
+def hesap_form_kontrol(request: Request, form_anahtari: str = Form("")):
+    beklenen = request.session.get("hesap_form_anahtari", "")
+    if not beklenen or not compare_digest(beklenen.encode(), form_anahtari.encode()):
+        raise HTTPException(status_code=403, detail="Formun süresi doldu. Sayfayı yenileyip tekrar deneyin.")
+
+
+def hesap_sayfasi(request: Request, sablon: str, baglam=None, status_code: int = 200):
+    return templates.TemplateResponse(
+        request=request,
+        name=sablon,
+        context=baglam or {},
+        status_code=status_code,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get(SIFRE_DEGISTIRME_YOLU, response_class=HTMLResponse)
+def sifre_degistirme_sayfasi(request: Request):
+    return hesap_sayfasi(request, "sifre_degistir.html")
+
+
+@app.post(SIFRE_DEGISTIRME_YOLU, response_class=HTMLResponse, dependencies=[Depends(hesap_form_kontrol)])
+def sifre_degistir(
+    request: Request,
+    mevcut_sifre: str = Form(..., max_length=4096),
+    yeni_sifre: str = Form(..., max_length=128),
+    yeni_sifre_tekrar: str = Form(..., max_length=128),
+):
+    kullanici_id = request.session["kullanici_id"]
+    oturum_surumu = request.state.kullanici["oturum_surumu"]
+    parametreler = {"kullanici_id": kullanici_id, "oturum_surumu": oturum_surumu}
+    with engine.connect() as connection:
+        mevcut_hash = connection.execute(
+            text("""
+                SELECT sifre_hash FROM dbo.KULLANICI
+                WHERE kullanici_id = :kullanici_id AND aktif = 1 AND oturum_surumu = :oturum_surumu
+            """),
+            parametreler,
+        ).scalar_one_or_none()
+
+    hata = None
+    if not mevcut_hash or not password_hash.verify(mevcut_sifre, mevcut_hash):
+        hata = "Mevcut şifreniz yanlış. Geçici şifreyle giriş yaptıysanız o şifreyi yazın."
+    elif len(yeni_sifre) < 12 or not yeni_sifre.strip():
+        hata = "Yeni şifreniz en az 12 karakter olmalı."
+    elif yeni_sifre != yeni_sifre_tekrar:
+        hata = "Yeni şifreler eşleşmiyor."
+    elif yeni_sifre == mevcut_sifre:
+        hata = "Mevcut şifrenizden farklı bir şifre seçin."
+
+    if hata:
+        return hesap_sayfasi(request, "sifre_degistir.html", {"hata": hata}, 400)
+
+    parametreler["sifre_hash"] = password_hash.hash(yeni_sifre)
+    with engine.begin() as connection:
+        yeni_surumu = connection.execute(
+            text("""
+                UPDATE dbo.KULLANICI
+                SET sifre_hash = :sifre_hash, gecici_sifre_son_tarih = NULL,
+                    oturum_surumu = oturum_surumu + 1
+                OUTPUT INSERTED.oturum_surumu
+                WHERE kullanici_id = :kullanici_id AND aktif = 1 AND oturum_surumu = :oturum_surumu
+                  AND (gecici_sifre_son_tarih IS NULL OR gecici_sifre_son_tarih > SYSUTCDATETIME())
+            """),
+            parametreler,
+        ).scalar_one_or_none()
+
+    if yeni_surumu is None:
+        request.session.clear()
+        return RedirectResponse(url="/giris", status_code=303)
+
+    oturum_ac(request, kullanici_id, request.state.rol, yeni_surumu)
+    return hesap_sayfasi(request, "sifre_degistir.html", {"kaydedildi": True})
+
 
 FINANS_ALANLARI = {
     "tahmini_tutar", "gerceklesen_tutar", "iscilik_ucreti", "yol_ucreti",
@@ -1562,14 +1674,149 @@ def odemeleri_listele(request: Request):
     return templates.TemplateResponse(request, "odemeler.html", {"odemeler": odemeler})
 
 
-@app.get("/kullanici-yetkileri", response_class=HTMLResponse, dependencies=[Depends(patron_kontrol)])
+@app.get(HESAP_YONETIMI_YOLU, response_class=HTMLResponse, dependencies=[Depends(patron_kontrol)])
 def kullanici_yetkileri(request: Request):
     with engine.connect() as connection:
         kullanicilar = connection.execute(
             text("""
-                SELECT kullanici_id, kullanici_adi, ad_soyad, rol, aktif, olusturma_tarihi
+                SELECT kullanici_id, kullanici_adi, ad_soyad, rol, aktif, olusturma_tarihi,
+                       gecici_sifre_son_tarih
                 FROM dbo.KULLANICI
                 ORDER BY ad_soyad, kullanici_id
             """)
         ).mappings().all()
-    return templates.TemplateResponse(request, "kullanici_yetkileri.html", {"kullanicilar": kullanicilar})
+    return hesap_sayfasi(request, "kullanici_yetkileri.html", {"kullanicilar": kullanicilar})
+
+
+@app.get(HESAP_YONETIMI_YOLU + "/yeni", response_class=HTMLResponse, dependencies=[Depends(patron_kontrol)])
+def kullanici_ekleme_sayfasi(request: Request):
+    return hesap_sayfasi(request, "kullanici_formu.html", {"hesap": {}})
+
+
+@app.post(
+    HESAP_YONETIMI_YOLU + "/yeni",
+    response_class=HTMLResponse,
+    dependencies=[Depends(patron_kontrol), Depends(hesap_form_kontrol)],
+)
+def panelden_kullanici_ekle(
+    request: Request,
+    ad_soyad: str = Form(..., max_length=100),
+    kullanici_adi: str = Form(..., max_length=50),
+    rol: Literal["calisan", "muhasebe"] = Form(...),
+):
+    ad_soyad = ad_soyad.strip()
+    kullanici_adi = kullanici_adi.strip().lower()
+    hesap = {"ad_soyad": ad_soyad, "kullanici_adi": kullanici_adi, "rol": rol}
+    if not ad_soyad or not re.fullmatch(r"[a-z0-9._-]{3,50}", kullanici_adi):
+        return hesap_sayfasi(
+            request, "kullanici_formu.html",
+            {"hesap": hesap, "hata": "Ad soyad ve geçerli bir kullanıcı adı girin."}, 400,
+        )
+
+    gecici_sifre = token_urlsafe(18)
+    with engine.begin() as connection:
+        kullanici_id = connection.execute(
+            text("""
+                INSERT INTO dbo.KULLANICI
+                    (kullanici_adi, sifre_hash, ad_soyad, rol, aktif, olusturma_tarihi, gecici_sifre_son_tarih)
+                OUTPUT INSERTED.kullanici_id
+                SELECT :kullanici_adi, :sifre_hash, :ad_soyad, :rol, 1, SYSUTCDATETIME(),
+                       DATEADD(hour, :sure, SYSUTCDATETIME())
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM dbo.KULLANICI WITH (UPDLOCK, HOLDLOCK)
+                    WHERE kullanici_adi = :kullanici_adi
+                )
+            """),
+            {**hesap, "sifre_hash": password_hash.hash(gecici_sifre), "sure": GECICI_SIFRE_SAAT},
+        ).scalar_one_or_none()
+
+    if kullanici_id is None:
+        return hesap_sayfasi(
+            request, "kullanici_formu.html",
+            {"hesap": hesap, "hata": "Bu kullanıcı adı zaten kullanılıyor."}, 409,
+        )
+    return hesap_sayfasi(
+        request, "gecici_sifre.html",
+        {"kullanici_adi": kullanici_adi, "gecici_sifre": gecici_sifre, "sure": GECICI_SIFRE_SAAT},
+        201,
+    )
+
+
+@app.get(
+    HESAP_YONETIMI_YOLU + "/{kullanici_id}",
+    response_class=HTMLResponse,
+    dependencies=[Depends(patron_kontrol)],
+)
+def kullanici_yetkisi_sayfasi(request: Request, kullanici_id: int):
+    with engine.connect() as connection:
+        hesap = connection.execute(
+            text("""
+                SELECT kullanici_id, kullanici_adi, ad_soyad, rol, aktif, oturum_surumu
+                FROM dbo.KULLANICI
+                WHERE kullanici_id = :kullanici_id AND rol IN ('calisan', 'muhasebe')
+            """),
+            {"kullanici_id": kullanici_id},
+        ).mappings().one_or_none()
+
+    if hesap is None:
+        raise HTTPException(status_code=404, detail="Yönetilebilir hesap bulunamadı.")
+    return hesap_sayfasi(request, "kullanici_formu.html", {"hesap": hesap})
+
+
+@app.post(
+    HESAP_YONETIMI_YOLU + "/{kullanici_id}",
+    dependencies=[Depends(patron_kontrol), Depends(hesap_form_kontrol)],
+)
+def kullanici_yetkisini_guncelle(
+    kullanici_id: int,
+    rol: Literal["calisan", "muhasebe"] = Form(...),
+    aktif: bool = Form(...),
+    oturum_surumu: int = Form(...),
+):
+    with engine.begin() as connection:
+        sonuc = connection.execute(
+            text("""
+                UPDATE dbo.KULLANICI
+                SET rol = :rol, aktif = :aktif,
+                    oturum_surumu = oturum_surumu + CASE WHEN rol <> :rol OR aktif <> :aktif THEN 1 ELSE 0 END
+                OUTPUT INSERTED.kullanici_id
+                WHERE kullanici_id = :kullanici_id AND rol IN ('calisan', 'muhasebe')
+                  AND oturum_surumu = :oturum_surumu
+            """),
+            {"kullanici_id": kullanici_id, "rol": rol, "aktif": aktif, "oturum_surumu": oturum_surumu},
+        ).scalar_one_or_none()
+
+    if sonuc is None:
+        raise HTTPException(status_code=409, detail="Hesap güncellenemedi. Kullanıcı listesini yenileyin.")
+    return RedirectResponse(url=HESAP_YONETIMI_YOLU, status_code=303)
+
+
+@app.post(
+    HESAP_YONETIMI_YOLU + "/{kullanici_id}/gecici-sifre",
+    response_class=HTMLResponse,
+    dependencies=[Depends(patron_kontrol), Depends(hesap_form_kontrol)],
+)
+def kullanici_sifresini_sifirla(request: Request, kullanici_id: int, oturum_surumu: int = Form(...)):
+    gecici_sifre = token_urlsafe(18)
+    with engine.begin() as connection:
+        kullanici_adi = connection.execute(
+            text("""
+                UPDATE dbo.KULLANICI
+                SET sifre_hash = :sifre_hash, oturum_surumu = oturum_surumu + 1,
+                    gecici_sifre_son_tarih = DATEADD(hour, :sure, SYSUTCDATETIME())
+                OUTPUT INSERTED.kullanici_adi
+                WHERE kullanici_id = :kullanici_id AND aktif = 1 AND rol IN ('calisan', 'muhasebe')
+                  AND oturum_surumu = :oturum_surumu
+            """),
+            {
+                "kullanici_id": kullanici_id, "sifre_hash": password_hash.hash(gecici_sifre),
+                "sure": GECICI_SIFRE_SAAT, "oturum_surumu": oturum_surumu,
+            },
+        ).scalar_one_or_none()
+
+    if kullanici_adi is None:
+        raise HTTPException(status_code=409, detail="Geçici şifre oluşturulamadı. Kullanıcı listesini yenileyin.")
+    return hesap_sayfasi(
+        request, "gecici_sifre.html",
+        {"kullanici_adi": kullanici_adi, "gecici_sifre": gecici_sifre, "sure": GECICI_SIFRE_SAAT},
+    )

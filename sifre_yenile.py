@@ -16,7 +16,8 @@ with engine.begin() as connection:
     sonuc = connection.execute(
         text("""
             UPDATE dbo.KULLANICI
-            SET sifre_hash = :sifre_hash
+            SET sifre_hash = :sifre_hash, gecici_sifre_son_tarih = NULL,
+                oturum_surumu = oturum_surumu + 1
             WHERE kullanici_adi = :kullanici_adi AND aktif = 1
         """),
         {

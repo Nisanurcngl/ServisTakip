@@ -1,0 +1,53 @@
+{% extends "calisma_alani.html" %}
+{% set duzenleme = hesap.kullanici_id is defined %}
+{% set page_title = "Hesabı yönet" if duzenleme else "Yeni kullanıcı" %}
+{% set page_section = "yetkiler" %}
+{% set page_group = "Yönetim" %}
+{% set page_description = (hesap.ad_soyad ~ " · @" ~ hesap.kullanici_adi) if duzenleme else "Çalışan veya muhasebe hesabı açın. ServisTakip, ilk giriş için geçici bir şifre üretecek." %}
+{% set back_url = "/kullanici-yetkileri" %}
+{% set back_label = "Kullanıcı listesine dön" %}
+{% block content %}
+    {% if hata %}<p class="login-error" role="alert">{{ hata }}</p>{% endif %}
+    <form class="form-card" action="{{ request.url.path }}" method="post" autocomplete="off">
+        <input type="hidden" name="form_anahtari" value="{{ request.session.hesap_form_anahtari }}">
+        {% if duzenleme %}
+            <input type="hidden" name="oturum_surumu" value="{{ hesap.oturum_surumu }}">
+        {% else %}
+            <label>Ad soyad
+                <input name="ad_soyad" type="text" value="{{ hesap.ad_soyad | default('') }}" maxlength="100" required>
+            </label>
+            <label>Kullanıcı adı
+                <input name="kullanici_adi" type="text" value="{{ hesap.kullanici_adi | default('') }}"
+                       autocapitalize="none" spellcheck="false" minlength="3" maxlength="50"
+                       pattern="[A-Za-z0-9._\-]+" aria-describedby="kullanici-adi-ipucu" required>
+            </label>
+            <small id="kullanici-adi-ipucu">3–50 karakter. Harf (a–z), rakam, nokta, alt çizgi veya kısa çizgi kullanın.</small>
+        {% endif %}
+        <label>Rol
+            <select name="rol" required>
+                <option value="calisan"{% if hesap.rol != "muhasebe" %} selected{% endif %}>Çalışan</option>
+                <option value="muhasebe"{% if hesap.rol == "muhasebe" %} selected{% endif %}>Muhasebe</option>
+            </select>
+        </label>
+        {% if duzenleme %}
+            <label>Hesap durumu
+                <select name="aktif" required>
+                    <option value="true"{% if hesap.aktif %} selected{% endif %}>Aktif</option>
+                    <option value="false"{% if not hesap.aktif %} selected{% endif %}>Pasif · erişimi kapat</option>
+                </select>
+            </label>
+            <small>Pasif hesap sisteme giremez. Geçmiş servis ve işlem kayıtları korunur.</small>
+        {% endif %}
+        <button type="submit">{{ "Değişiklikleri kaydet" if duzenleme else "Hesabı oluştur" }}</button>
+    </form>
+
+    {% if duzenleme and hesap.aktif %}
+        <form class="form-card workspace-section" action="{{ request.url.path }}/gecici-sifre" method="post">
+            <h2>Şifreyi sıfırla</h2>
+            <p>Yeni geçici şifre oluşturulduğunda bu hesabın mevcut şifresi ve açık oturumları geçersiz olur.</p>
+            <input type="hidden" name="form_anahtari" value="{{ request.session.hesap_form_anahtari }}">
+            <input type="hidden" name="oturum_surumu" value="{{ hesap.oturum_surumu }}">
+            <button class="button-secondary" type="submit">Geçici şifre oluştur</button>
+        </form>
+    {% endif %}
+{% endblock %}
