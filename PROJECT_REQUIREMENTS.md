@@ -25,3 +25,9 @@
 - Genel Bakış’ta plakayı arayın. Araç kartından servis geçmişine gidin veya **Bu araca servis aç** ile yeni kayıt açın.
 - Servis detayındaki **Müdahale ekle** düğmesi formu açar. **Dükkân** veya **Yol yardımı** seçip kaydı tamamlayın. Yol ücreti alanını patron ve muhasebe görür.
 - ServisTakip bir HTTPS adresinde çalışırken telefonun tarayıcı menüsünden ana ekrana eklenebilir. Giriş ve kayıt işlemleri sunucu bağlantısı gerektirir.
+
+## Windows'ta yerel deneme
+
+1. Proje klasöründeki **ServisTakip-i-Ac.cmd** dosyasına çift tıklayın. Windows bilgisayarda Python, çalışan bir yerel SQL Server varsayılan örneği ve Microsoft ODBC Driver 18 gerekir.
+2. İlk açılışta başlatıcı Python paketlerini hazırlar, yerel SQL Server'da `ServisTakipEv` test veritabanını kurar ve bu veritabanında aktif patron hesabı yoksa hesap bilgilerini sorar.
+3. Sonraki açılışlarda aynı dosyaya çift tıklayın. Tarayıcı [giriş ekranını](http://127.0.0.1:8787/giris) otomatik açar. ServisTakip kullanılırken başlatıcı penceresi açık kalmalıdır.

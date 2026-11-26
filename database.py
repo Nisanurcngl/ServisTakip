@@ -1,7 +1,8 @@
+import os
 import urllib.parse
 from sqlalchemy import create_engine, text
 
-connection_string = (
+connection_string = os.environ.get("SERVISTAKIP_ODBC_CONNECTION_STRING") or (
     "DRIVER={ODBC Driver 18 for SQL Server};"
     "SERVER=(localdb)\\MSSQLLocalDB;"
     "DATABASE=ServisTakipDB;"
