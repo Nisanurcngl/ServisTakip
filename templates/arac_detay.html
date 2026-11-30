@@ -5,8 +5,12 @@
 {% set page_description = [arac.marka, arac.model] | reject("none") | join(" ") %}
 {% set back_url = "/arac-ara" %}
 {% set back_label = "Araçlara dön" %}
-{% block actions %}{{ action("/servis-ekle?arac_id=" ~ arac.arac_id, "Bu araca servis aç") }}{% endblock %}
+{% block actions %}
+    {{ action("/servis-ekle?arac_id=" ~ arac.arac_id, "Bu araca servis aç") }}
+    <a class="button button-secondary" href="/arac/{{ arac.arac_id }}/duzenle">Aracı düzenle</a>
+{% endblock %}
 {% block content %}
+{% if guncellendi %}<p class="form-notice" role="status">Araç bilgileri güncellendi.</p>{% endif %}
 <section class="card">
     <h2>Araç bilgileri</h2>
     <dl class="vehicle-info">

@@ -5,7 +5,11 @@
 {% set page_description = "Müşteri bilgileri ve kayıtlı araçları." %}
 {% set back_url = "/musteriler" %}
 {% set back_label = "Müşterilere dön" %}
+{% block actions %}
+    <a class="button" href="/musteri/{{ musteri.musteri_id }}/duzenle">Müşteriyi düzenle</a>
+{% endblock %}
 {% block content %}
+{% if guncellendi %}<p class="form-notice" role="status">Müşteri bilgileri güncellendi.</p>{% endif %}
 <section class="card">
     <h2>Müşteri bilgileri</h2>
     <dl class="customer-info">

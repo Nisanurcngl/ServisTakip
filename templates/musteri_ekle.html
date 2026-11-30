@@ -1,20 +1,33 @@
 {% extends "calisma_alani.html" %}
-{% set page_title = "Yeni müşteri" %}
+{% set duzenleme = musteri is defined %}
+{% set kayit = musteri if duzenleme else {} %}
+{% set page_title = "Müşteri bilgilerini düzenle" if duzenleme else "Yeni müşteri" %}
 {% set page_section = "musteriler" %}
-{% set page_description = "Müşterinin iletişim ve kayıt bilgilerini gir." %}
-{% set back_url = "/musteriler" %}
-{% set back_label = "Müşterilere dön" %}
+{% set page_description = "" if duzenleme else "Müşterinin iletişim ve kayıt bilgilerini gir." %}
+{% set back_url = "/musteri/" ~ kayit.musteri_id if duzenleme else "/musteriler" %}
+{% set back_label = "Müşteri kartına dön" if duzenleme else "Müşterilere dön" %}
 {% block content %}
     {% if mesaj %}<p class="form-notice" role="status">{{ mesaj }}{% if musteri_id %} <a href="/musteri/{{ musteri_id }}">Müşteri kartını aç</a>{% endif %}</p>{% endif %}
-    <form class="form-card" action="/musteriler" method="post">
+    {% if hata %}<p class="login-error" role="alert">{{ hata }}</p>{% endif %}
+    <form class="form-card" action="{{ back_url ~ '/duzenle' if duzenleme else '/musteriler' }}" method="post">
+        {% if duzenleme %}<input type="hidden" name="form_anahtari" value="{{ request.session.hesap_form_anahtari }}">{% endif %}
         <div class="form-fields">
-            <label>Ad soyad / firma adı<input type="text" name="musteri_adi" maxlength="100" required></label>
-            <label>Telefon<input type="tel" name="telefon" maxlength="20"></label>
-            <label>E-posta<input type="email" name="eposta" maxlength="100"></label>
-            <label>Vergi numarası<input type="text" name="vergi_no" maxlength="20"></label>
-            <label>Müşteri tipi<select name="musteri_tipi"><option value="">Seçin</option><option>Bireysel</option><option>Kurumsal</option></select></label>
-            <label class="full-width">Adres<textarea name="adres" maxlength="250"></textarea></label>
+            <label>Ad soyad / firma adı<input type="text" name="musteri_adi" value="{{ kayit.musteri_adi or '' }}" maxlength="100" required></label>
+            <label>Telefon<input type="tel" name="telefon" value="{{ kayit.telefon or '' }}" maxlength="20"></label>
+            <label>E-posta<input type="email" name="eposta" value="{{ kayit.eposta or '' }}" maxlength="100"></label>
+            <label>Vergi numarası<input type="text" name="vergi_no" value="{{ kayit.vergi_no or '' }}" maxlength="20"></label>
+            {% set tipler = ["Bireysel", "Kurumsal"] %}
+            {% if kayit.musteri_tipi and kayit.musteri_tipi not in tipler %}
+                {% set tipler = tipler + [kayit.musteri_tipi] %}
+            {% endif %}
+            <label>Müşteri tipi
+                <select name="musteri_tipi">
+                    <option value="">Seçin</option>
+                    {% for tip in tipler %}<option{% if tip == kayit.musteri_tipi %} selected{% endif %}>{{ tip }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="full-width">Adres<textarea name="adres" maxlength="250">{{ kayit.adres or '' }}</textarea></label>
         </div>
-        <button type="submit">Müşteriyi kaydet</button>
+        <button type="submit">{{ "Değişiklikleri kaydet" if duzenleme else "Müşteriyi kaydet" }}</button>
     </form>
 {% endblock %}

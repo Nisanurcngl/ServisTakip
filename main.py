@@ -506,7 +506,8 @@ def arac_detay(request: Request, arac_id: int):
         name="arac_detay.html",
                 context={
             "arac": arac,
-            "servisler": [gorunur_kayit(request, s) for s in servisler]
+            "servisler": [gorunur_kayit(request, s) for s in servisler],
+            "guncellendi": request.query_params.get("guncellendi") == "1",
         }
     )
 
@@ -531,37 +532,24 @@ def musterileri_listele(request: Request, q: str = ""):
     )
 
 
+def musteri_kaydini_getir(connection, musteri_id: int):
+    musteri = connection.execute(
+        text("""
+            SELECT musteri_id, musteri_adi, telefon, eposta, adres, vergi_no, musteri_tipi, kayit_tarihi
+            FROM dbo.MUSTERI
+            WHERE musteri_id = :musteri_id
+        """),
+        {"musteri_id": musteri_id},
+    ).mappings().one_or_none()
+    if musteri is None:
+        raise HTTPException(status_code=404, detail="Müşteri bulunamadı.")
+    return musteri
+
+
 @app.get("/musteri/{musteri_id}", response_class=HTMLResponse)
 def musteri_detay(request: Request, musteri_id: int):
-
     with engine.connect() as connection:
-
-        musteri_sql = text("""
-            SELECT
-                musteri_id,
-                musteri_adi,
-                telefon,
-                eposta,
-                adres,
-                vergi_no,
-                musteri_tipi,
-                kayit_tarihi
-            FROM dbo.MUSTERI
-            WHERE musteri_id = :musteri_id;
-        """)
-
-        musteri_result = connection.execute(
-            musteri_sql,
-            {"musteri_id": musteri_id}
-        )
-
-        musteri = musteri_result.mappings().first()
-
-        if not musteri:
-            raise HTTPException(
-                status_code=404,
-                detail="Müşteri bulunamadı."
-            )
+        musteri = musteri_kaydini_getir(connection, musteri_id)
 
         arac_sql = text("""
             SELECT
@@ -591,9 +579,59 @@ def musteri_detay(request: Request, musteri_id: int):
         name="musteri_detay.html",
         context={
             "musteri": musteri,
-            "araclar": araclar
+            "araclar": araclar,
+            "guncellendi": request.query_params.get("guncellendi") == "1",
         }
     )
+
+@app.get("/musteri/{musteri_id}/duzenle", response_class=HTMLResponse)
+def musteri_duzenleme_sayfasi(request: Request, musteri_id: int):
+    with engine.connect() as connection:
+        musteri = musteri_kaydini_getir(connection, musteri_id)
+    return templates.TemplateResponse(request, "musteri_ekle.html", {"musteri": musteri})
+
+
+@app.post("/musteri/{musteri_id}/duzenle", dependencies=[Depends(hesap_form_kontrol)])
+def musteri_duzenle(
+    request: Request,
+    musteri_id: int,
+    musteri_adi: str = Form(..., max_length=100),
+    telefon: str = Form("", max_length=20),
+    eposta: str = Form("", max_length=100),
+    adres: str = Form("", max_length=250),
+    vergi_no: str = Form("", max_length=20),
+    musteri_tipi: str = Form("", max_length=50),
+):
+    musteri = {
+        "musteri_id": musteri_id,
+        "musteri_adi": musteri_adi.strip(),
+        "telefon": telefon.strip() or None,
+        "eposta": eposta.strip() or None,
+        "adres": adres.strip() or None,
+        "vergi_no": vergi_no.strip() or None,
+        "musteri_tipi": musteri_tipi.strip() or None,
+    }
+    if not musteri["musteri_adi"]:
+        return templates.TemplateResponse(
+            request, "musteri_ekle.html",
+            {"musteri": musteri, "hata": "Müşteri adını girin."}, status_code=422,
+        )
+
+    with engine.begin() as connection:
+        sonuc = connection.execute(
+            text("""
+                UPDATE dbo.MUSTERI
+                SET musteri_adi = :musteri_adi, telefon = :telefon, eposta = :eposta,
+                    adres = :adres, vergi_no = :vergi_no, musteri_tipi = :musteri_tipi
+                OUTPUT INSERTED.musteri_id
+                WHERE musteri_id = :musteri_id
+            """),
+            musteri,
+        ).scalar_one_or_none()
+    if sonuc is None:
+        raise HTTPException(status_code=404, detail="Müşteri bulunamadı.")
+    return RedirectResponse(url=f"/musteri/{musteri_id}?guncellendi=1", status_code=303)
+
 
 @app.post("/musteriler")
 def musteri_ekle(
@@ -659,19 +697,36 @@ def musteri_ekle(
 @app.get("/arac-ekle")
 def arac_ekle_sayfasi(request: Request, plaka: str = ""):
     with engine.connect() as connection:
-        musteriler = connection.execute(
-            text("""
-                SELECT musteri_id, musteri_adi
-                FROM dbo.MUSTERI
-                ORDER BY musteri_adi;
-            """)
-        ).mappings().all()
+        musteriler = arac_sahibi_secenekleri(connection)
 
     return templates.TemplateResponse(
         request=request,
         name="arac_ekle.html",
         context={"musteriler": musteriler, "plaka": plaka},
     )
+
+
+def arac_sahibi_secenekleri(connection):
+    return connection.execute(
+        text("SELECT musteri_id, musteri_adi FROM dbo.MUSTERI ORDER BY musteri_adi, musteri_id")
+    ).mappings().all()
+
+
+def normalize_plaka(plaka: str):
+    return "".join(plaka.split()).upper()
+
+
+def plakayi_kontrol_et(connection, plaka: str, haric_arac_id: int = 0):
+    return connection.execute(
+        text("""
+            SELECT TOP (1) arac_id
+            FROM dbo.ARAC WITH (UPDLOCK, HOLDLOCK)
+            WHERE REPLACE(plaka, N' ', N'') COLLATE Latin1_General_100_CI_AS = :plaka
+              AND arac_id <> :haric_arac_id
+            ORDER BY arac_id DESC
+        """),
+        {"plaka": plaka, "haric_arac_id": haric_arac_id},
+    ).scalar_one_or_none()
 
 
 @app.post("/arac-ekle")
@@ -689,22 +744,13 @@ def arac_ekle(
     kilometre: int = Form(None),
     firma_adi: str = Form("", max_length=150),
 ):
-    plaka = "".join(plaka.split()).upper()
+    plaka = normalize_plaka(plaka)
 
     if not plaka or len(plaka) > 20:
         raise HTTPException(status_code=422, detail="Geçerli bir plaka girin.")
 
     with engine.begin() as connection:
-        mevcut_arac_id = connection.execute(
-            text("""
-                SELECT TOP (1) arac_id
-                FROM dbo.ARAC WITH (UPDLOCK, HOLDLOCK)
-                WHERE REPLACE(plaka, N' ', N'')
-                      COLLATE Latin1_General_100_CI_AS = :plaka
-                ORDER BY arac_id DESC;
-            """),
-            {"plaka": plaka},
-        ).scalar_one_or_none()
+        mevcut_arac_id = plakayi_kontrol_et(connection, plaka)
 
         if mevcut_arac_id is not None:
             return RedirectResponse(url=f"/arac/{mevcut_arac_id}", status_code=303)
@@ -756,6 +802,98 @@ def arac_ekle(
         ).scalar_one()
 
     return RedirectResponse(url=f"/arac/{arac_id}", status_code=303)
+@app.get("/arac/{arac_id}/duzenle", response_class=HTMLResponse)
+def arac_duzenleme_sayfasi(request: Request, arac_id: int):
+    with engine.connect() as connection:
+        arac = connection.execute(
+            text("""
+                SELECT arac_id, musteri_id, plaka, firma_adi, arac_tipi,
+                       marka, model, model_yili, sasi_no, kilometre
+                FROM dbo.ARAC
+                WHERE arac_id = :arac_id
+            """),
+            {"arac_id": arac_id},
+        ).mappings().one_or_none()
+        if arac is None:
+            raise HTTPException(status_code=404, detail="Araç bulunamadı.")
+        musteriler = arac_sahibi_secenekleri(connection)
+    return templates.TemplateResponse(request, "arac_ekle.html", {"arac": arac, "musteriler": musteriler})
+
+
+@app.post("/arac/{arac_id}/duzenle", dependencies=[Depends(hesap_form_kontrol)])
+def arac_duzenle(
+    request: Request,
+    arac_id: int,
+    musteri_id: int = Form(..., gt=0, le=2147483647),
+    plaka: str = Form(..., max_length=20),
+    firma_adi: str = Form("", max_length=150),
+    arac_tipi: str = Form("", max_length=50),
+    marka: str = Form("", max_length=50),
+    model: str = Form("", max_length=50),
+    model_yili: int | None = Form(None, ge=0, le=2147483647),
+    sasi_no: str = Form("", max_length=50),
+    kilometre: int | None = Form(None, ge=0, le=2147483647),
+):
+    plaka = normalize_plaka(plaka)
+    arac = {
+        "arac_id": arac_id,
+        "musteri_id": musteri_id,
+        "plaka": plaka,
+        "firma_adi": firma_adi.strip() or None,
+        "arac_tipi": arac_tipi.strip() or None,
+        "marka": marka.strip() or None,
+        "model": model.strip() or None,
+        "model_yili": model_yili,
+        "sasi_no": sasi_no.strip() or None,
+        "kilometre": kilometre,
+    }
+    with engine.begin() as connection:
+        cakisan_arac_id = plakayi_kontrol_et(connection, plaka, arac_id)
+        kayitli_plaka = connection.execute(
+            text("SELECT plaka FROM dbo.ARAC WITH (UPDLOCK) WHERE arac_id = :arac_id"),
+            {"arac_id": arac_id},
+        ).scalar_one_or_none()
+        if kayitli_plaka is None:
+            raise HTTPException(status_code=404, detail="Araç bulunamadı.")
+
+        hata = None
+        durum_kodu = 422
+        ayni_plaka = normalize_plaka(kayitli_plaka) == plaka
+        if not plaka or len(plaka.encode("utf-16-le")) > 40:
+            hata = "Geçerli bir plaka girin."
+        elif cakisan_arac_id is not None and not ayni_plaka:
+            hata = "Bu plaka başka bir araç kartına kayıtlı."
+            durum_kodu = 409
+        elif connection.execute(
+            text("SELECT 1 FROM dbo.MUSTERI WHERE musteri_id = :musteri_id"),
+            {"musteri_id": musteri_id},
+        ).scalar_one_or_none() is None:
+            hata = "Listeden kayıtlı bir müşteri seçin."
+
+        if hata:
+            musteriler = arac_sahibi_secenekleri(connection)
+        else:
+            if ayni_plaka:
+                arac["plaka"] = kayitli_plaka
+            connection.execute(
+                text("""
+                    UPDATE dbo.ARAC
+                    SET musteri_id = :musteri_id, plaka = :plaka, firma_adi = :firma_adi,
+                        arac_tipi = :arac_tipi, marka = :marka, model = :model,
+                        model_yili = :model_yili, sasi_no = :sasi_no, kilometre = :kilometre
+                    WHERE arac_id = :arac_id
+                """),
+                arac,
+            )
+
+    if hata:
+        return templates.TemplateResponse(
+            request, "arac_ekle.html",
+            {"arac": arac, "musteriler": musteriler, "hata": hata}, status_code=durum_kodu,
+        )
+    return RedirectResponse(url=f"/arac/{arac_id}?guncellendi=1", status_code=303)
+
+
 @app.get("/servis-ekle")
 def servis_ekle_sayfasi(request: Request, arac_id: int | None = None):
 
@@ -1268,7 +1406,7 @@ def servis_duzenle(
 @app.get("/arac-ara", response_class=HTMLResponse)
 def arac_ara(request: Request, q: str = ""):
     q = q.strip()
-    plaka = "".join(q.split()).upper()
+    plaka = normalize_plaka(q)
 
     with engine.connect() as connection:
         araclar = connection.execute(
