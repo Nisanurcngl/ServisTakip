@@ -3,6 +3,7 @@
 import importlib.util
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -31,6 +32,26 @@ PACKAGES = {
     "pwdlib": "pwdlib[argon2]",
     "argon2": "argon2-cffi",
 }
+
+
+def guncelle():
+    if not (ROOT / ".git").exists():
+        raise RuntimeError("Bu klasör ZIP'ten açılmış. Önce GitHub projesini VS Code ile klonlayın.")
+
+    git = shutil.which("git")
+    if not git:
+        raise RuntimeError("Güncellemek için Git for Windows kurulu olmalı.")
+
+    def git_bilgisi(*args):
+        return subprocess.check_output([git, *args], cwd=ROOT, text=True, encoding="utf-8").strip()
+
+    if git_bilgisi("branch", "--show-current") != "koyu-tema":
+        raise RuntimeError("VS Code'da koyu-tema dalına geçip tekrar deneyin.")
+    if git_bilgisi("status", "--porcelain"):
+        raise RuntimeError("Yerel dosya değişiklikleri var. Önce VS Code'da değişikliklerinizi gözden geçirin ve kaydedin.")
+
+    subprocess.run([git, "pull", "--ff-only", "origin", "koyu-tema"], cwd=ROOT, check=True)
+    print("GitHub güncellemesi kontrol edildi. Yerel commitleriniz korunur.")
 
 
 def baglanti(veritabani):
@@ -192,7 +213,12 @@ def baslat():
 
 if __name__ == "__main__":
     try:
-        baslat()
+        if sys.argv[1:] == ["--guncelle"]:
+            if acik_mi():
+                raise RuntimeError("Önce açık ServisTakip başlatıcı penceresini kapatıp tekrar deneyin.")
+            guncelle()
+        else:
+            baslat()
     except (OSError, RuntimeError, subprocess.CalledProcessError) as hata:
         print(f"ServisTakip başlatılamadı. {hata}", file=sys.stderr)
         raise SystemExit(1) from None

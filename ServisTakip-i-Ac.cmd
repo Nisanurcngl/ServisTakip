@@ -16,7 +16,7 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
-".venv\Scripts\python.exe" -X utf8 evde_baslat.py
+".venv\Scripts\python.exe" -X utf8 evde_baslat.py %*
 set "result=%errorlevel%"
 if not "%result%"=="0" pause
 popd

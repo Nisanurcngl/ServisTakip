@@ -26,8 +26,12 @@
 - Servis detayındaki **Müdahale ekle** düğmesi formu açar. **Dükkân** veya **Yol yardımı** seçip kaydı tamamlayın. Yol ücreti alanını patron ve muhasebe görür.
 - ServisTakip bir HTTPS adresinde çalışırken telefonun tarayıcı menüsünden ana ekrana eklenebilir. Giriş ve kayıt işlemleri sunucu bağlantısı gerektirir.
 
-## Windows'ta yerel deneme
+## Lenovo'da geliştirme
 
-1. Proje klasöründeki **ServisTakip-i-Ac.cmd** dosyasına çift tıklayın. Windows bilgisayarda Python, çalışan bir yerel SQL Server varsayılan örneği ve Microsoft ODBC Driver 18 gerekir.
-2. İlk açılışta başlatıcı Python paketlerini hazırlar, yerel SQL Server'da `ServisTakipEv` test veritabanını kurar ve bu veritabanında aktif patron hesabı yoksa hesap bilgilerini sorar.
-3. Sonraki açılışlarda aynı dosyaya çift tıklayın. Tarayıcı [giriş ekranını](http://127.0.0.1:8787/giris) otomatik açar. ServisTakip kullanılırken başlatıcı penceresi açık kalmalıdır.
+1. Git for Windows kuruluysa VS Code'da **Ctrl+Shift+P → Git: Clone** seçin. `https://github.com/Nisanurcngl/ServisTakip.git` adresini girin, klasörü seçin ve gerekirse GitHub hesabınızla oturum açın. Klonlanan klasörü açıp VS Code'un sol alt köşesinden **koyu-tema** dalına geçin.
+2. Klasördeki **ServisTakip-i-Ac.cmd** dosyasına çift tıklayın. İlk çalıştırmada Python paketleri hazırlanır ve Lenovo'daki yerel SQL Server'da `ServisTakipEv` oluşturulur. Aktif patron hesabı yoksa başlatıcı hesap bilgilerini sorar. Python, çalışan yerel SQL Server varsayılan örneği ve Microsoft ODBC Driver 18 gerekir.
+3. Geliştirme sırasında aynı klasördeki dosyaları VS Code'da düzenleyin. **Kaynak Denetimi** bölümünde değişiklikleri gözden geçirip **Commit → Push** ile `koyu-tema` dalına gönderin.
+
+- **ServisTakip-i-Ac.cmd** yerel kodu çalıştırır. Tarayıcı [giriş ekranını](http://127.0.0.1:8787/giris) otomatik açar. Başlatıcı penceresi açık kalmalıdır.
+- **GitHub-dan-Guncelle-ve-Ac.cmd** son kodu alıp siteyi açar. Çalışan başlatıcıyı önce kapatın. Dosyalarda commit edilmemiş değişiklik varsa güncelleme durur.
+- Şirket veritabanı ve Lenovo'daki `ServisTakipEv` ayrı çalışır. GitHub üzerinden proje dosyaları eşitlenir. Kullanıcı ve servis kayıtları ilgili SQL Server'da saklanır.
