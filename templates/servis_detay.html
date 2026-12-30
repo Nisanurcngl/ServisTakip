@@ -34,7 +34,7 @@
         {% for row in mudahaleler %}
             <li>{{ row.mudahale_tarihi | tarih }} · {{ "Yol yardım" if row.mudahale_yeri == "yol" else "Dükkân" }}
                 {% if finans and row.yol_ucreti is not none %} · Yol ücreti {{ row.yol_ucreti | para }}{% endif %}</li>
-        {% else %}<li>Bu servise henüz müdahale eklenmedi.</li>{% endfor %}
+        {% else %}<li>Bu servis için müdahale henüz kaydedilmemiş.</li>{% endfor %}
     </ul>
     <form class="mudahale-form" id="mudahale-formu" method="post" action="/servis/{{ servis.servis_id }}/mudahale-ekle">
         <fieldset class="mudahale-options">
@@ -121,7 +121,7 @@
                 </tbody>
             </table>
         </div>
-    {% else %}<p class="empty">Bu servise ait işlem kaydı yok.</p>{% endif %}
+    {% else %}<p class="empty">Bu servise henüz işlem eklenmemiş.</p>{% endif %}
     {{ footer(islemler | length) }}
 </section>
 
@@ -150,7 +150,7 @@
                     </tbody>
                 </table>
             </div>
-        {% else %}<p class="empty">Bu servis için henüz ödeme kaydı yok.</p>{% endif %}
+        {% else %}<p class="empty">Bu servis için henüz ödeme girilmemiş.</p>{% endif %}
         {{ footer(odemeler | length) }}
     </section>
     <section class="card workspace-section">
