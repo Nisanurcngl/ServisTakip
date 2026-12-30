@@ -29,6 +29,24 @@
     {{ action("/islem-ekle", "İşlem ekle") }}
 </section>
 
+<section class="overview-hero workspace-section" aria-label="Günlük servis çalışma alanı">
+    <div class="overview-hero-copy">
+        <p class="overview-hero-kicker">KARAMAN OTOMOTİV · SERVİS TAKİBİ</p>
+        <h2>Atölyedeki işler <span>kontrol altında.</span></h2>
+        <p>Plaka, servis geçmişi ve ekibin yaptığı işler aynı yerde.</p>
+    </div>
+    <div class="overview-hero-scene" aria-hidden="true">
+        <span class="overview-orbit overview-orbit-one"></span>
+        <span class="overview-orbit overview-orbit-two"></span>
+        <div class="overview-wheel-stage">
+            <div class="overview-wheel">
+                <span class="overview-wheel-rim"></span>
+            </div>
+        </div>
+        <span class="overview-scene-label"><i></i> SERVİS TAKİBİ</span>
+    </div>
+</section>
+
 <section class="metrics workspace-section" aria-label="Servis özeti">
     <a class="metric" href="/servisler?durum=acik"><small>Açık servis</small><strong>{{ (servis_akisi.progress | length) + (servis_akisi.wait | length) }}</strong></a>
     <a class="metric" href="/servisler?durum=wait"><small>Bekleyen</small><strong>{{ servis_akisi.wait | length }}</strong></a>
