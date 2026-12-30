@@ -1098,3 +1098,79 @@ button:disabled { transform: none; }
     .reveal-item { opacity: 1; transform: none; }
 }
 
+/* 3D sahneler görünür olduğunda çalışır; telefonda küçük ve sakin kalır */
+.overview-wheel-stage,
+.overview-wheel,
+.overview-orbit-one,
+.overview-orbit-two { animation-play-state: paused; }
+[data-3d-scene].is-in-view .overview-wheel-stage,
+[data-3d-scene].is-in-view .overview-wheel,
+[data-3d-scene].is-in-view .overview-orbit-one,
+[data-3d-scene].is-in-view .overview-orbit-two { animation-play-state: running; }
+
+.login-visual { overflow: hidden; }
+.login-visual-content { position: relative; z-index: 2; }
+.login-3d-scene {
+    position: absolute;
+    z-index: 1;
+    right: clamp(1rem, 4vw, 3.5rem);
+    bottom: clamp(1rem, 4vh, 3rem);
+    display: grid;
+    width: 18rem;
+    height: 16rem;
+    place-items: center;
+    opacity: .9;
+    pointer-events: none;
+    perspective: 900px;
+}
+.login-3d-scene::before {
+    position: absolute;
+    width: 9rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgb(227 188 134 / 20%);
+    content: "";
+    filter: blur(24px);
+}
+.login-3d-scene .overview-wheel-stage { width: 12rem; }
+.login-3d-scene .overview-wheel { width: 10.5rem; }
+.login-3d-scene .overview-orbit { width: 17rem; height: 8rem; }
+.login-3d-scene .overview-orbit-two { width: 13rem; height: 10rem; }
+
+.tilt-surface.is-tilting {
+    transform:
+        perspective(var(--motion-perspective))
+        rotateX(var(--tilt-y, 0deg))
+        rotateY(var(--tilt-x, 0deg))
+        translateY(-1px);
+}
+@media (max-width: 899px) {
+    .login-3d-scene {
+        right: .25rem;
+        bottom: .25rem;
+        width: 8rem;
+        height: 6.5rem;
+        opacity: .42;
+    }
+    .login-3d-scene .overview-wheel-stage { width: 5.5rem; }
+    .login-3d-scene .overview-wheel { width: 5rem; }
+    .login-3d-scene .overview-orbit-one { width: 8rem; height: 4rem; }
+    .login-3d-scene .overview-orbit-two { display: none; }
+    .login-3d-scene .overview-wheel-stage,
+    .login-3d-scene .overview-wheel,
+    .login-3d-scene .overview-orbit-one { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-3d-scene] .overview-wheel-stage,
+    [data-3d-scene] .overview-wheel,
+    [data-3d-scene] .overview-orbit-one,
+    [data-3d-scene] .overview-orbit-two,
+    .status-progress::before,
+    .status-wait::before {
+        animation: none !important;
+    }
+    .tilt-surface, .tilt-surface.is-tilting {
+        transform: none !important;
+    }
+}
+
