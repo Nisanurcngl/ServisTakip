@@ -29,11 +29,11 @@
                     </tr>
                 {% else %}
                     <tr role="row"><td role="cell" colspan="6" class="empty">
-                        <p>{{ "Aramayla eşleşen araç yok." if q else "Henüz araç kaydı yok." }}</p>
+                        <p>{{ "Bu plakayla eşleşen araç bulamadım." if q else "Henüz araç eklenmemiş." }}</p>
                         {% if q %}{{ action("/arac-ekle?" ~ ({"plaka": q} | urlencode), "Bu plakayla araç kartı aç") }}{% endif %}
                     </td></tr>
                 {% endfor %}
-                {% if araclar %}{{ empty_row(6, "Filtreye uyan araç yok.") }}{% endif %}
+                {% if araclar %}{{ empty_row(6, "Bu filtreye uygun araç bulamadım.") }}{% endif %}
             </tbody>
         </table>
     </div>
