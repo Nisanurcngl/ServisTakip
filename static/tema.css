@@ -90,6 +90,16 @@
     --content-width: 100rem;
     --touch: 44px;
     --page-padding: clamp(var(--space-4), 3vw, var(--space-10));
+    --radius-feature: 18px;
+    --shadow-soft: 0 8px 28px rgb(37 70 58 / 8%);
+    --shadow-lift: 0 14px 30px rgb(37 70 58 / 12%);
+    --motion-fast: 200ms;
+    --motion-medium: 360ms;
+    --motion-slow: 560ms;
+    --motion-ease: cubic-bezier(.22, .72, .24, 1);
+    --motion-perspective: 900px;
+    --texture-opacity: .045;
+    --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
     background: var(--page);
     color: var(--text);
     font: 400 1rem/1.6 Inter, system-ui, sans-serif;
@@ -945,5 +955,25 @@ textarea { min-height: 6rem; resize: vertical; }
     .overview-orbit-two {
         animation: none;
     }
+}
+
+/* Ilık zemin, yumuşak ışık ve çok hafif doku */
+body.workspace {
+    background:
+        radial-gradient(ellipse at 4% 0%, rgb(185 138 80 / 6%), transparent 30rem),
+        radial-gradient(ellipse at 92% 8%, rgb(37 70 58 / 4%), transparent 34rem),
+        var(--page);
+}
+body.giris-sayfasi { background: var(--surface); }
+body.workspace::after,
+body.giris-sayfasi::after {
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    background-image: var(--texture-grain);
+    background-size: 160px 160px;
+    content: "";
+    opacity: var(--texture-opacity);
+    pointer-events: none;
 }
 
