@@ -69,7 +69,7 @@
                 <li><a href="/servis/{{ row.servis_id }}"><strong>{{ row.aciklama or row.tur }}</strong>
                     <small>{{ row.tur }} · {{ row.plaka }} · {{ row.tarih | tarih }}</small></a></li>
             {% else %}
-                <li class="empty">Henüz servis veya işlem kaydı yok.</li>
+                <li class="empty">Şimdilik hareket yok. İlk servis kaydı açılınca burada göreceksin.</li>
             {% endfor %}
         </ul>
     </section>
@@ -88,11 +88,11 @@
                 <ul class="flow-list">
                     {% for row in records %}
                         <li><a href="/servis/{{ row.servis_id }}">
-                            <strong>{{ row.plaka }}</strong><span>{{ row.ariza_aciklamasi or "Arıza açıklaması yok" }}</span>
+                            <strong>{{ row.plaka }}</strong><span>{{ row.ariza_aciklamasi or "Arıza bilgisi eklenmemiş" }}</span>
                             <small>{{ row.servise_giris_tarihi | tarih }} · {{ kayit_durumu(row.durum)[1] }}</small>
                         </a></li>
                     {% else %}
-                        <li><small>Bu durumda servis yok.</small></li>
+                        <li><small>Şimdilik burada servis yok.</small></li>
                     {% endfor %}
                 </ul>
             </div>
