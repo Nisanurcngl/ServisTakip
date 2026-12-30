@@ -977,3 +977,124 @@ body.giris-sayfasi::after {
     pointer-events: none;
 }
 
+/* Tasarım sistemi: başlıklar, yüzeyler ve yumuşak etkileşimler */
+h1, h2, h3 { font-family: Poppins, Inter, system-ui, sans-serif; }
+
+button, .button {
+    transition:
+        transform var(--motion-fast) var(--motion-ease),
+        box-shadow var(--motion-medium) var(--motion-ease),
+        background-color var(--motion-fast) ease,
+        border-color var(--motion-fast) ease,
+        color var(--motion-fast) ease;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+}
+button:not(:disabled):hover, .button:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft), inset 0 1px 0 rgb(255 255 255 / 16%);
+}
+button:not(:disabled):active, .button:active {
+    transform: translateY(1px) scale(.985);
+    box-shadow: inset 0 2px 5px rgb(20 34 27 / 18%);
+}
+button:disabled { transform: none; }
+
+.card, .data-card, .form-card, .metric, .kapak-hizmetler {
+    transition:
+        border-color var(--motion-medium) var(--motion-ease),
+        box-shadow var(--motion-medium) var(--motion-ease),
+        transform var(--motion-medium) var(--motion-ease);
+}
+.card:hover, .data-card:hover, .form-card:hover, .metric:hover, .kapak-hizmetler:hover {
+    border-color: rgb(185 138 80 / 34%);
+    box-shadow: var(--shadow-soft);
+}
+.metric:hover { transform: translateY(-3px); }
+.metrics .metric:nth-child(2) { border-radius: 16px 14px 17px 14px; }
+.metrics .metric:nth-child(3) { border-radius: 14px 17px 14px 16px; }
+
+.empty:not(td) {
+    border-radius: var(--radius-small);
+    background: linear-gradient(100deg, rgb(185 138 80 / 5%), transparent 68%);
+}
+.login-lock, .overview-scene-label {
+    background-color: rgb(255 255 255 / 78%);
+    backdrop-filter: blur(9px);
+}
+.login-visual::after {
+    background:
+        radial-gradient(ellipse at 84% 78%, rgb(227 188 134 / 17%), transparent 30%),
+        linear-gradient(to top, var(--login-overlay-bottom), var(--login-overlay-top));
+}
+.search-field, .login-input {
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+.search-field:focus-within, .login-input:focus-within {
+    box-shadow: 0 0 0 3px rgb(37 70 58 / 10%);
+}
+
+/* İmleci takip eden hafif yansıma ve ölçülü 3D eğim */
+.tilt-surface {
+    position: relative;
+    transform-style: preserve-3d;
+    transition:
+        transform var(--motion-medium) var(--motion-ease),
+        box-shadow var(--motion-medium) var(--motion-ease),
+        border-color var(--motion-medium) var(--motion-ease);
+}
+.tilt-surface::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+        circle at var(--glare-x, 50%) var(--glare-y, 50%),
+        rgb(255 255 255 / 28%),
+        transparent 46%
+    );
+    content: "";
+    opacity: var(--glare-opacity, 0);
+    pointer-events: none;
+    transition: opacity var(--motion-fast) ease;
+}
+.tilt-surface.is-tilting { box-shadow: var(--shadow-lift); }
+.reveal-item {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+        opacity var(--motion-medium) var(--motion-ease),
+        transform var(--motion-medium) var(--motion-ease);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal-item.is-visible { opacity: 1; transform: none; }
+.login-content, .login-visual-content {
+    animation: page-arrive var(--motion-slow) var(--motion-ease) both;
+}
+@keyframes page-arrive {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes status-breathe {
+    0%, 100% { opacity: .72; transform: scale(.9); }
+    50% { opacity: 1; transform: scale(1.16); }
+}
+.status-progress::before { animation: status-breathe 2.8s ease-in-out infinite; }
+.status-wait::before { animation: status-breathe 3.8s ease-in-out infinite; }
+
+@media (max-width: 760px) {
+    .overview-hero { border-radius: var(--radius-feature); }
+    .overview-hero-scene { overflow: hidden; }
+    .overview-wheel-stage, .overview-wheel, .overview-orbit-one, .overview-orbit-two {
+        animation-duration: 32s;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+    .reveal-item { opacity: 1; transform: none; }
+}
+
