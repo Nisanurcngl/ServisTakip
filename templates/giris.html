@@ -1,117 +1,95 @@
-```html
-<!DOCTYPE html>
+{% from "simgeler.html" import icon %}
+<!doctype html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ServisTakip | Giriş</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #f1f5f9;
-            font-family: Arial, sans-serif;
-        }
-
-        .login-card {
-            width: 90%;
-            max-width: 400px;
-            padding: 35px;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-        }
-
-        h1 {
-            margin-bottom: 8px;
-            color: #17324d;
-            text-align: center;
-        }
-
-        .subtitle {
-            margin-bottom: 28px;
-            color: #64748b;
-            text-align: center;
-        }
-
-        label {
-            display: block;
-            margin: 16px 0 7px;
-            color: #334155;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 24px;
-            padding: 13px;
-            border: none;
-            border-radius: 8px;
-            background: #17324d;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #254b70;
-        }
-
-        .error {
-            margin-top: 15px;
-            color: #b91c1c;
-            text-align: center;
-        }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giriş | ServisTakip</title>
+    {% include "web_uygulamasi.html" %}
+    <link rel="stylesheet" href="/static/tema.css">
+    <script src="/static/giris.js" defer></script>
 </head>
+<body class="giris-sayfasi">
+    <aside class="login-visual" aria-label="Karaman Otomotiv">
+        <img class="login-photo" src="/static/karaman-kapak.jpg" alt="" fetchpriority="high">
+        <div class="login-visual-content">
+            <a class="login-brand" href="/kapak" aria-label="Karaman Otomotiv karşılama ekranı">
+                <span class="marka-isareti" aria-hidden="true">K</span>
+                <span><strong>Karaman</strong><small>Otomotiv</small></span>
+            </a>
+            <div class="login-story">
+                <p class="page-eyebrow">Ağır vasıta servis yönetimi</p>
+                <p class="login-slogan"><span>İşiniz yolda.</span><span>Servisiniz takipte.</span></p>
+                <p class="login-summary">Araç kabulünden teslime kadar servis kayıtlarınız tek yerde.</p>
+            </div>
+        </div>
+    </aside>
 
-<body>
-    <div class="login-card">
-        <h1>ServisTakip</h1>
-        <p class="subtitle">KARAMAN OTOMOTİV</p>
+    <main class="login-form-area">
+        <div class="login-content">
+            <span class="login-lock">{{ icon("lock", 24) }}</span>
+            <p class="page-eyebrow">Karaman Otomotiv / ServisTakip</p>
+            <h1>Tekrar hoş geldiniz.</h1>
+            <p class="login-intro">Çalışma alanınıza kullanıcı adınız ve şifrenizle giriş yapın.</p>
 
-        <form action="/giris" method="post">
-            <label for="kullanici_adi">Kullanıcı adı</label>
-            <input
-                type="text"
-                id="kullanici_adi"
-                name="kullanici_adi"
-                autocomplete="username"
-                required
-            >
+            <form class="login-form" action="/giris" method="post">
+                <div class="login-field">
+                    <label for="kullanici_adi">Kullanıcı adı</label>
+                    <div class="login-input">
+                        {{ icon("user") }}
+                        <input id="kullanici_adi" name="kullanici_adi" type="text"
+                               autocomplete="username" autocapitalize="none" spellcheck="false"
+                               placeholder="Kullanıcı adınızı yazın" required
+                               {% if hata %}aria-invalid="true" aria-describedby="giris-hatasi"{% endif %}>
+                    </div>
+                </div>
 
-            <label for="sifre">Şifre</label>
-            <input
-                type="password"
-                id="sifre"
-                name="sifre"
-                autocomplete="current-password"
-                required
-            >
+                <div class="login-field">
+                    <label for="sifre">Şifre</label>
+                    <div class="login-input">
+                        {{ icon("lock") }}
+                        <input id="sifre" name="sifre" type="password" autocomplete="current-password" required
+                               {% if hata %}aria-invalid="true" aria-describedby="giris-hatasi"{% endif %}>
+                        <button class="icon-button login-visibility" type="button" aria-controls="sifre"
+                                aria-label="Şifreyi göster" hidden>
+                            <span data-show-password>{{ icon("eye") }}</span>
+                            <span data-hide-password hidden>{{ icon("eye-off") }}</span>
+                        </button>
+                    </div>
+                    {% if hata %}<p class="login-error" id="giris-hatasi" role="alert">{{ hata }}</p>{% endif %}
+                </div>
 
-            <button type="submit">Giriş Yap</button>
-        </form>
+                <button class="button login-submit" type="submit">
+                    <span data-login-label>Giriş yap</span>
+                    <span data-login-progress hidden>Giriş yapılıyor…</span>
+                    <span data-login-arrow>{{ icon("arrow-right") }}</span>
+                    <span class="login-spinner" aria-hidden="true" hidden></span>
+                </button>
+                <span class="sr-only" data-login-status role="status"></span>
+            </form>
 
-        {% if hata %}
-            <p class="error">{{ hata }}</p>
-        {% endif %}
-    </div>
+            <div class="login-links">
+                <a href="/giris" target="_blank" rel="noopener">Giriş ekranını ayrı sekmede aç {{ icon("external", 15) }}</a>
+                <details>
+                    <summary>Şifremi unuttum / İlk kez giriş yapıyorum</summary>
+                    <p>Kullanıcı adınızı ve geçici şifrenizi işletme yöneticinizden alın.
+                        Şifrenizi unuttuysanız yöneticiniz yeni bir geçici şifre oluşturabilir.
+                        İlk girişte kendi şifrenizi belirleyeceksiniz.</p>
+                </details>
+                <details>
+                    <summary>Site sahibi olarak yönetici şifremi yenile</summary>
+                    <p>Yetkili olduğunuz ServisTakip sunucusunda proje klasörünü açın. Terminalde
+                        <code>.\.venv\Scripts\python.exe sifre_yenile.py</code> komutunu çalıştırıp yönetici kullanıcı adınızı girin.</p>
+                </details>
+                <a href="/kapak">Karşılama ekranı</a>
+                {% if request.session.get("kullanici_id") %}<a href="/">Ana Sayfa</a>{% endif %}
+            </div>
+
+            <p class="login-note">
+                {{ icon("shield", 18) }}
+                <span>Hesabınız işletme yöneticiniz tarafından oluşturulur. Giriş bilgileriniz için yöneticinize başvurabilirsiniz.</span>
+            </p>
+        </div>
+    </main>
 </body>
 </html>
-```

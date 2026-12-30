@@ -1,76 +1,59 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Araç Ekle</title>
-</head>
+{% extends "calisma_alani.html" %}
+{% set duzenleme = arac is defined %}
+{% set kayit = arac if duzenleme else {} %}
+{% set page_title = "Araç bilgilerini düzenle" if duzenleme else "Yeni araç" %}
+{% set page_section = "araclar" %}
+{% set page_description = "" if duzenleme else "Araç bilgilerini gir ve kayıtlı ya da yeni bir araç sahibi seç." %}
+{% set back_url = "/arac/" ~ kayit.arac_id if duzenleme else "/arac-ara" %}
+{% set back_label = "Araç kartına dön" if duzenleme else "Araçlara dön" %}
+{% block content %}
+{% if hata %}<p class="login-error" role="alert">{{ hata }}</p>{% endif %}
+<form class="form-card" action="{{ back_url ~ '/duzenle' if duzenleme else '/arac-ekle' }}" method="post">
+    {% if duzenleme %}<input type="hidden" name="form_anahtari" value="{{ request.session.hesap_form_anahtari }}">{% endif %}
+    <div class="form-fields">
+        <label class="full-width">Araç sahibi
+            <select id="musteri_id" name="musteri_id"{% if duzenleme %} required{% endif %}>
+                <option value="">{{ "Müşteri seçin" if duzenleme else "Yeni müşteri ekle" }}</option>
+                {% for musteri in musteriler %}
+                    <option value="{{ musteri.musteri_id }}"{% if musteri.musteri_id == kayit.musteri_id %} selected{% endif %}>{{ musteri.musteri_adi }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% if not duzenleme %}
+        <div class="form-fields full-width" id="yeni_musteri_bolumu">
+            <label>Yeni müşteri adı soyadı<input id="yeni_musteri_adi" name="yeni_musteri_adi" type="text" maxlength="100" required></label>
+            <label>Telefon (isteğe bağlı)<input id="yeni_musteri_telefon" name="yeni_musteri_telefon" type="tel" maxlength="20"></label>
+        </div>
+        {% endif %}
+        <label>Plaka<input type="text" name="plaka" value="{{ kayit.plaka if duzenleme else plaka or '' }}"
+                            maxlength="20" autocapitalize="characters" spellcheck="false" required></label>
+        <label>Bağlı olduğu firma<input type="text" name="firma_adi" value="{{ kayit.firma_adi or '' }}" maxlength="150"></label>
+        <label>Araç tipi<input type="text" name="arac_tipi" value="{{ kayit.arac_tipi or '' }}" maxlength="50"{% if not duzenleme %} required{% endif %}></label>
+        <label>Marka<input type="text" name="marka" value="{{ kayit.marka or '' }}" maxlength="50"{% if not duzenleme %} required{% endif %}></label>
+        <label>Model<input type="text" name="model" value="{{ kayit.model or '' }}" maxlength="50"{% if not duzenleme %} required{% endif %}></label>
+        <label>Model yılı<input type="number" name="model_yili" value="{{ kayit.model_yili if kayit.model_yili is not none else '' }}"{% if not duzenleme %} required{% endif %}></label>
+        <label>Şasi no<input type="text" name="sasi_no" value="{{ kayit.sasi_no or '' }}" maxlength="50"{% if not duzenleme %} required{% endif %}></label>
+        <label>Kilometre (isteğe bağlı)<input type="number" name="kilometre" value="{{ kayit.kilometre if kayit.kilometre is not none else '' }}"></label>
+    </div>
+    <button type="submit">{{ "Değişiklikleri kaydet" if duzenleme else "Aracı kaydet" }}</button>
+</form>
+{% if not duzenleme %}
+<script>
+    const musteriListesi = document.getElementById("musteri_id");
+    const yeniMusteriBolumu = document.getElementById("yeni_musteri_bolumu");
+    const yeniMusteriAdi = document.getElementById("yeni_musteri_adi");
+    const yeniMusteriTelefon = document.getElementById("yeni_musteri_telefon");
 
-<body>
+    function musteriFormunuGuncelle() {
+        const yeniMusteri = musteriListesi.value === "";
+        yeniMusteriBolumu.hidden = !yeniMusteri;
+        yeniMusteriAdi.required = yeniMusteri;
+        yeniMusteriAdi.disabled = !yeniMusteri;
+        yeniMusteriTelefon.disabled = !yeniMusteri;
+    }
 
-    <h1>Araç Ekle</h1>
-
-    {% if mesaj %}
-    <p>{{ mesaj }}</p>
-    {% endif %}
-
-    <form method="post" action="/arac-ekle">
-
-        <label>Müşteri:</label>
-        <select name="musteri_id" required>
-            <option value="">Müşteri seçin</option>
-
-            {% for musteri in musteriler %}
-            <option value="{{ musteri.musteri_id }}">
-                {{ musteri.musteri_adi }}
-            </option>
-            {% endfor %}
-        </select>
-
-        <br><br>
-
-        <label>Plaka:</label>
-        <input type="text" name="plaka" required>
-
-        <br><br>
-
-        <label>Araç Tipi:</label>
-        <input type="text" name="arac_tipi" required>
-
-        <br><br>
-
-        <label>Marka:</label>
-        <input type="text" name="marka" required>
-
-        <br><br>
-
-        <label>Model:</label>
-        <input type="text" name="model" required>
-
-        <br><br>
-
-        <label>Model Yılı:</label>
-        <input type="number" name="model_yili" required>
-
-        <br><br>
-
-        <label>Şasi No:</label>
-        <input type="text" name="sasi_no" required>
-
-        <br><br>
-
-        <label>Kilometre:</label>
-        <input type="number" name="kilometre" required>
-
-        <br><br>
-
-        <button type="submit">Araç Ekle</button>
-
-    </form>
-
-    <br>
-
-    <a href="/">Ana Sayfa</a>
-
-</body>
-</html>
+    musteriListesi.addEventListener("change", musteriFormunuGuncelle);
+    musteriFormunuGuncelle();
+</script>
+{% endif %}
+{% endblock %}

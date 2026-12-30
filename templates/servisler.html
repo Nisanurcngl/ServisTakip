@@ -1,0 +1,15 @@
+{% extends "calisma_alani.html" %}
+{% from "bilesenler.html" import action, toolbar, footer %}
+{% from "servis_tablosu.html" import service_table %}
+{% set page_title = "Servisler" %}
+{% set page_section = "servisler" %}
+{% set page_description = "Araçların servis geçmişini ve işlerin hangi aşamada olduğunu takip et." %}
+{% block actions %}{{ action("/servis-ekle", "Yeni servis aç") }}{% endblock %}
+{% block content %}
+<section class="data-card" data-record-list aria-label="Servis listesi">
+    {{ toolbar(servisler | length, [("acik", "Açık servisler")] + (durumlar.items() | list) + [("kapali", "Kapanan servisler")],
+       "Servis durumuna göre filtrele", "Plaka, müşteri veya servis ara", selected=request.query_params.get("durum", "")) }}
+    {{ service_table(servisler, finans_goster) }}
+    {{ footer(servisler | length) }}
+</section>
+{% endblock %}
