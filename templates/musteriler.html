@@ -28,9 +28,9 @@
                         {{ row_link(href, row.musteri_adi ~ " müşteri kartını aç") }}
                     </tr>
                 {% else %}
-                    <tr><td colspan="8" class="empty">{{ "Aramayla eşleşen müşteri yok." if q else "Henüz müşteri kaydı yok." }}</td></tr>
+                    <tr><td colspan="8" class="empty">{{ "Bu aramayla eşleşen müşteri bulamadım." if q else "Henüz müşteri eklenmemiş." }}</td></tr>
                 {% endfor %}
-                {% if musteriler %}{{ empty_row(8, "Filtreye uyan müşteri yok.") }}{% endif %}
+                {% if musteriler %}{{ empty_row(8, "Bu filtreye uygun müşteri bulamadım.") }}{% endif %}
             </tbody>
         </table>
     </div>
