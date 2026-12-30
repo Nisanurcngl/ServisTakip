@@ -26,8 +26,8 @@
                         <td>{{ row.aciklama or "—" }}</td><td class="amount">{{ row.tutar | para }}</td>
                         {{ row_link("/odeme/" ~ row.odeme_id ~ "/duzenle", "Ödeme kaydını düzenle") }}
                     </tr>
-                {% else %}<tr><td colspan="6" class="empty">Henüz ödeme kaydı yok.</td></tr>{% endfor %}
-                {% if odemeler %}{{ empty_row(6, "Filtreye uyan ödeme kaydı yok.") }}{% endif %}
+                {% else %}<tr><td colspan="6" class="empty">Henüz ödeme girilmemiş. Ödeme kaydedildiğinde burada göreceksin.</td></tr>{% endfor %}
+                {% if odemeler %}{{ empty_row(6, "Bu filtreye uygun ödeme bulamadım.") }}{% endif %}
             </tbody>
         </table>
     </div>
