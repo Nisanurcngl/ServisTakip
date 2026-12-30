@@ -8,10 +8,18 @@
     {% include "web_uygulamasi.html" %}
     <link rel="stylesheet" href="/static/tema.css">
     <script src="/static/giris.js" defer></script>
+    <script src="/static/visual-motion.js" defer></script>
 </head>
 <body class="giris-sayfasi">
     <aside class="login-visual" aria-label="Karaman Otomotiv">
         <img class="login-photo" src="/static/karaman-kapak.jpg" alt="" fetchpriority="high">
+        <div class="login-3d-scene" data-3d-scene aria-hidden="true">
+            <span class="overview-orbit overview-orbit-one"></span>
+            <span class="overview-orbit overview-orbit-two"></span>
+            <div class="overview-wheel-stage">
+                <div class="overview-wheel"><span class="overview-wheel-rim"></span></div>
+            </div>
+        </div>
         <div class="login-visual-content">
             <a class="login-brand" href="/kapak" aria-label="Karaman Otomotiv karşılama ekranı">
                 <span class="marka-isareti" aria-hidden="true">K</span>
